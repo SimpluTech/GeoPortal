@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-GeoPortal.Worker-eba4970a-5fb1-43e4-b09f-1b111e1219cf</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GeoPortal.Application\GeoPortal.Application.csproj" />
+    <ProjectReference Include="..\GeoPortal.Domain\GeoPortal.Domain.csproj" />
+    <ProjectReference Include="..\GeoPortal.Infrastructure\GeoPortal.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

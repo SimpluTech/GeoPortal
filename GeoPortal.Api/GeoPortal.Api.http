@@ -1,0 +1,6 @@
+@GeoPortal.Api_HostAddress = http://localhost:5075
+
+GET {{GeoPortal.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

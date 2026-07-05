@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="GeoPortal.Api/GeoPortal.Api.csproj" />
+  <Project Path="GeoPortal.Application/GeoPortal.Application.csproj" />
+  <Project Path="GeoPortal.Domain/GeoPortal.Domain.csproj" />
+  <Project Path="GeoPortal.Infrastructure/GeoPortal.Infrastructure.csproj" />
+  <Project Path="GeoPortal.Web/GeoPortal.Web.csproj" />
+  <Project Path="GeoPortal.Worker/GeoPortal.Worker.csproj" />
+</Solution>
