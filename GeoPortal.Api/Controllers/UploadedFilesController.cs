@@ -1,139 +1,58 @@
-﻿using GeoPortal.Api.Dtos.UploadedFiles;
-using GeoPortal.Domain.Entities;
-using GeoPortal.Domain.Enums;
-using GeoPortal.Infrastructure.Data;
+﻿using GeoPortal.Application.Dtos.UploadedFiles;
+using GeoPortal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace GeoPortal.Api.Controllers;
-
-[Route("api/uploaded-files")]
-[ApiController]
-public class UploadedFilesController : ControllerBase
+namespace GeoPortal.Api.Controllers
 {
-    private readonly GeoPortalDbContext _context;
-
-    public UploadedFilesController(GeoPortalDbContext context)
+    [Route("api/uploaded-files")]
+    [ApiController]
+    public class UploadedFilesController : ControllerBase
     {
-        _context = context;
-    }
+        private readonly IUploadedFileService _uploadedFileService;
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var files = await _context.UploadedFiles
-            .Include(f => f.Project)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                StoredFileName = f.StoredFileName,
-                OriginalFileName = f.OriginalFileName,
-                FilePath = f.FilePath,
-                FileSizeBytes = f.FileSizeBytes,
-                FileExtension = f.FileExtension,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project.Name,
-                CreatedAt = f.CreatedAt
-            })
-            .ToListAsync();
-
-        return Ok(files);
-    }
-
-    [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id)
-    {
-        var file = await _context.UploadedFiles
-            .Include(f => f.Project)
-            .Where(f => f.Id == id)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                StoredFileName = f.StoredFileName,
-                OriginalFileName = f.OriginalFileName,
-                FilePath = f.FilePath,
-                FileSizeBytes = f.FileSizeBytes,
-                FileExtension = f.FileExtension,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project.Name,
-                CreatedAt = f.CreatedAt
-            })
-            .FirstOrDefaultAsync();
-
-        if (file is null)
-            return NotFound();
-
-        return Ok(file);
-    }
-
-    [HttpGet("project/{projectId:guid}")]
-    public async Task<IActionResult> GetByProjectId(Guid projectId)
-    {
-        var projectExists = await _context.Projects
-            .AnyAsync(p => p.Id == projectId);
-
-        if (!projectExists)
-            return NotFound(new { Error = "Project not found." });
-
-        var files = await _context.UploadedFiles
-            .Where(f => f.ProjectId == projectId)
-            .Include(f => f.Project)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                StoredFileName = f.StoredFileName,
-                OriginalFileName = f.OriginalFileName,
-                FilePath = f.FilePath,
-                FileSizeBytes = f.FileSizeBytes,
-                FileExtension = f.FileExtension,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project.Name,
-                CreatedAt = f.CreatedAt
-            })
-            .ToListAsync();
-
-        return Ok(files);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateUploadedFileDto dto)
-    {
-        var projectExists = await _context.Projects
-            .AnyAsync(p => p.Id == dto.ProjectId);
-
-        if (!projectExists)
-            return BadRequest(new { Error = "ProjectId does not reference an existing project." });
-
-        var uploadedFile = new UploadedFile
+        public UploadedFilesController(IUploadedFileService uploadedFileService)
         {
-            StoredFileName = dto.StoredFileName,
-            OriginalFileName = dto.OriginalFileName,
-            FilePath = dto.FilePath,
-            FileExtension = dto.FileExtension,
-            FileSizeBytes = dto.FileSizeBytes,
-            ProjectId = dto.ProjectId,
-            Status = UploadedFileStatus.Uploaded
-        };
+            _uploadedFileService = uploadedFileService;
+        }
 
-        _context.UploadedFiles.Add(uploadedFile);
-        await _context.SaveChangesAsync();
-
-        var response = new UploadedFileResponseDto
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
         {
-            Id = uploadedFile.Id,
-            StoredFileName = uploadedFile.StoredFileName,
-            OriginalFileName = uploadedFile.OriginalFileName,
-            FilePath = uploadedFile.FilePath,
-            FileExtension = uploadedFile.FileExtension,
-            FileSizeBytes = uploadedFile.FileSizeBytes,
-            Status = uploadedFile.Status,
-            ProjectId = uploadedFile.ProjectId,
-            CreatedAt = uploadedFile.CreatedAt
-        };
+            var files = await _uploadedFileService.GetAllAsync();
+            return Ok(files);
+        }
 
-        return CreatedAtAction(nameof(GetById), new { id = uploadedFile.Id }, response);
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var file = await _uploadedFileService.GetByIdAsync(id);
+
+            if (file is null)
+                return NotFound();
+
+            return Ok(file);
+        }
+
+        [HttpGet("project/{projectId:guid}")]
+        public async Task<IActionResult> GetByProjectId(Guid projectId)
+        {
+            var files = await _uploadedFileService.GetByProjectIdAsync(projectId);
+
+            if (files is null)
+                return NotFound(new { Error = "Project not found." });
+
+            return Ok(files);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateUploadedFileDto dto)
+        {
+            var file = await _uploadedFileService.CreateAsync(dto);
+
+            if (file is null)
+                return BadRequest(new { Error = "ProjectId does not reference an existing project." });
+
+            return CreatedAtAction(nameof(GetById), new { id = file.Id }, file);
+        }
     }
 }

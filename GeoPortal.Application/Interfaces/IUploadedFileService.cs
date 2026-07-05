@@ -1,0 +1,14 @@
+﻿using GeoPortal.Application.Dtos.UploadedFiles;
+
+namespace GeoPortal.Application.Interfaces;
+
+public interface IUploadedFileService
+{
+    Task<List<UploadedFileResponseDto>> GetAllAsync();
+
+    Task<UploadedFileResponseDto?> GetByIdAsync(Guid id);
+
+    Task<List<UploadedFileResponseDto>?> GetByProjectIdAsync(Guid projectId);
+
+    Task<UploadedFileResponseDto?> CreateAsync(CreateUploadedFileDto dto);
+}

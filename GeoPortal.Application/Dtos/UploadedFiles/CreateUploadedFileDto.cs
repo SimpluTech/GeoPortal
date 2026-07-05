@@ -1,4 +1,4 @@
-﻿namespace GeoPortal.Api.Dtos.UploadedFiles;
+﻿namespace GeoPortal.Application.Dtos.UploadedFiles;
 
 public class CreateUploadedFileDto
 {

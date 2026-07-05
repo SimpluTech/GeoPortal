@@ -1,5 +1,7 @@
 using GeoPortal.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using GeoPortal.Application.Interfaces;
+using GeoPortal.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +11,10 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddScoped<IProjectService, ProjectService>();
+
+builder.Services.AddScoped<IUploadedFileService, UploadedFileService>();
 
 builder.Services.AddDbContext<GeoPortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

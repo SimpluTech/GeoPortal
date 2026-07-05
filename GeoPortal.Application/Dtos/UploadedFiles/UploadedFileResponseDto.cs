@@ -1,7 +1,5 @@
 ﻿using GeoPortal.Domain.Enums;
 
-namespace GeoPortal.Api.Dtos.UploadedFiles;
-
 public class UploadedFileResponseDto
 {
     public Guid Id { get; set; }

@@ -1,4 +1,4 @@
-﻿namespace GeoPortal.Api.Dtos.Projects;
+﻿namespace GeoPortal.Application.Dtos.Projects;
 
 public class ProjectResponseDto
 {

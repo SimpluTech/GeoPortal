@@ -1,8 +1,6 @@
-﻿using GeoPortal.Infrastructure.Data;
-using GeoPortal.Domain.Entities;
+﻿using GeoPortal.Application.Dtos.Projects;
+using GeoPortal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GeoPortal.Api.Dtos.Projects;
 
 namespace GeoPortal.Api.Controllers
 {
@@ -10,50 +8,24 @@ namespace GeoPortal.Api.Controllers
     [ApiController]
     public class ProjectsController : ControllerBase
     {
-        private readonly GeoPortalDbContext _context;
+        private readonly IProjectService _projectService;
 
-        public ProjectsController(GeoPortalDbContext context)
+        public ProjectsController(IProjectService projectService)
         {
-            _context = context;
+            _projectService = projectService;
         }
 
-        // GET: api/projects
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var projects = await _context.Projects
-                .Include(p => p.Customer)
-                .Select(p => new ProjectResponseDto
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Description = p.Description,
-                    CustomerId = p.CustomerId,
-                    CustomerName = p.Customer.Name,
-                    CreatedAt = p.CreatedAt
-                })
-                .ToListAsync();
-
+            var projects = await _projectService.GetAllAsync();
             return Ok(projects);
         }
 
-        // GET: api/projects/{id}
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var project = await _context.Projects
-                .Include(p => p.Customer)
-                .Where(p => p.Id == id)
-                .Select(p => new ProjectResponseDto
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Description = p.Description,
-                    CustomerId = p.CustomerId,
-                    CustomerName = p.Customer.Name,
-                    CreatedAt = p.CreatedAt
-                })
-                .FirstOrDefaultAsync();
+            var project = await _projectService.GetByIdAsync(id);
 
             if (project is null)
                 return NotFound();
@@ -61,63 +33,26 @@ namespace GeoPortal.Api.Controllers
             return Ok(project);
         }
 
-        // GET: api/projects/customer/{customerId}
         [HttpGet("customer/{customerId:guid}")]
         public async Task<IActionResult> GetByCustomerId(Guid customerId)
         {
-            var customerExists = await _context.Customers
-                .AnyAsync(c => c.Id == customerId);
+            var projects = await _projectService.GetByCustomerIdAsync(customerId);
 
-            if (!customerExists)
+            if (projects is null)
                 return NotFound(new { Error = "Customer not found." });
-
-            var projects = await _context.Projects
-                .Where(p => p.CustomerId == customerId)
-                .Include(p => p.Customer)
-                .Select(p => new ProjectResponseDto
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Description = p.Description,
-                    CustomerId = p.CustomerId,
-                    CustomerName = p.Customer.Name,
-                    CreatedAt = p.CreatedAt
-                })
-                .ToListAsync();
 
             return Ok(projects);
         }
 
-        // POST: api/projects
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateProjectDto dto)
         {
-            var customerExists = await _context.Customers
-                .AnyAsync(c => c.Id == dto.CustomerId);
+            var project = await _projectService.CreateAsync(dto);
 
-            if (!customerExists)
+            if (project is null)
                 return BadRequest(new { Error = "CustomerId does not reference an existing customer." });
 
-            var project = new Project
-            {
-                Name = dto.Name,
-                Description = dto.Description,
-                CustomerId = dto.CustomerId
-            };
-
-            _context.Projects.Add(project);
-            await _context.SaveChangesAsync();
-
-            var response = new ProjectResponseDto
-            {
-                Id = project.Id,
-                Name = project.Name,
-                Description = project.Description,
-                CustomerId = project.CustomerId,
-                CreatedAt = project.CreatedAt
-            };
-
-            return CreatedAtAction(nameof(GetById), new { id = project.Id }, response);
+            return CreatedAtAction(nameof(GetById), new { id = project.Id }, project);
         }
     }
 }
