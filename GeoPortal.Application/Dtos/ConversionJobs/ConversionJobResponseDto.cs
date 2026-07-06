@@ -1,6 +1,6 @@
 ﻿using GeoPortal.Domain.Enums;
 
-namespace GeoPortal.Api.Dtos.ConversionJobs;
+namespace GeoPortal.Application.Dtos.ConversionJobs;
 
 public class ConversionJobResponseDto
 {

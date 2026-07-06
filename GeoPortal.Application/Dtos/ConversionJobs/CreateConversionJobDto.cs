@@ -1,4 +1,4 @@
-﻿namespace GeoPortal.Api.Dtos.ConversionJobs;
+﻿namespace GeoPortal.Application.Dtos.ConversionJobs;
 
 public class CreateConversionJobDto
 {

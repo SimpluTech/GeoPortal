@@ -1,10 +1,9 @@
-﻿using GeoPortal.Api.Dtos.ConversionJobs;
+﻿using GeoPortal.Application.Dtos.ConversionJobs;
 using GeoPortal.Domain.Entities;
 using GeoPortal.Domain.Enums;
 using GeoPortal.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using GeoPortal.Api.Dtos.ConversionJobs;
 
 namespace GeoPortal.Api.Controllers;
 

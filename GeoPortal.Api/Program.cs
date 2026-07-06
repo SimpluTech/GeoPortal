@@ -16,6 +16,8 @@ builder.Services.AddScoped<IProjectService, ProjectService>();
 
 builder.Services.AddScoped<IUploadedFileService, UploadedFileService>();
 
+builder.Services.AddScoped<IConversionJobService, ConversionJobService>();
+
 builder.Services.AddDbContext<GeoPortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
