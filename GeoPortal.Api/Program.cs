@@ -1,7 +1,9 @@
-using GeoPortal.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 using GeoPortal.Application.Interfaces;
+using GeoPortal.Application.Options;
+using GeoPortal.Infrastructure.Data;
 using GeoPortal.Infrastructure.Services;
+using GeoPortal.Infrastructure.Storage;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +19,13 @@ builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IUploadedFileService, UploadedFileService>();
 
 builder.Services.AddScoped<IConversionJobService, ConversionJobService>();
+
+builder.Services.Configure<StorageOptions>(
+    builder.Configuration.GetSection("Storage"));
+
+builder.Services.AddScoped<
+    IFileStorageService,
+    LocalFileStorageService>();
 
 builder.Services.AddDbContext<GeoPortalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
