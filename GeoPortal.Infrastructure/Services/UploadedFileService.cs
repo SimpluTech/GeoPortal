@@ -10,10 +10,14 @@ namespace GeoPortal.Infrastructure.Services;
 public class UploadedFileService : IUploadedFileService
 {
     private readonly GeoPortalDbContext _context;
+    private readonly IFileStorageService _fileStorageService;
 
-    public UploadedFileService(GeoPortalDbContext context)
+    public UploadedFileService(
+        GeoPortalDbContext context,
+        IFileStorageService fileStorageService)
     {
         _context = context;
+        _fileStorageService = fileStorageService;
     }
 
     public async Task<List<UploadedFileResponseDto>> GetAllAsync()
@@ -105,6 +109,42 @@ public class UploadedFileService : IUploadedFileService
 
         _context.UploadedFiles.Add(uploadedFile);
         await _context.SaveChangesAsync();
+
+        return await GetByIdAsync(uploadedFile.Id);
+    }
+
+    public async Task<UploadedFileResponseDto?> UploadAsync(
+    Guid projectId,
+    Stream stream,
+    string originalFileName,
+    long fileSizeBytes,
+    CancellationToken cancellationToken = default)
+    {
+        var projectExists = await _context.Projects
+            .AnyAsync(p => p.Id == projectId, cancellationToken);
+
+        if (!projectExists)
+            return null;
+
+        var filePath = await _fileStorageService.SaveAsync(
+            stream,
+            originalFileName,
+            projectId,
+            cancellationToken);
+
+        var uploadedFile = new UploadedFile
+        {
+            OriginalFileName = originalFileName,
+            StoredFileName = Path.GetFileName(filePath),
+            FilePath = filePath,
+            FileExtension = Path.GetExtension(originalFileName),
+            FileSizeBytes = fileSizeBytes,
+            ProjectId = projectId,
+            Status = UploadedFileStatus.Uploaded
+        };
+
+        _context.UploadedFiles.Add(uploadedFile);
+        await _context.SaveChangesAsync(cancellationToken);
 
         return await GetByIdAsync(uploadedFile.Id);
     }

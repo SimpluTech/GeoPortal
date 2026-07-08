@@ -1,6 +1,7 @@
 ﻿using GeoPortal.Application.Dtos.UploadedFiles;
 using GeoPortal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using GeoPortal.Api.Models;
 
 namespace GeoPortal.Api.Controllers
 {
@@ -53,6 +54,33 @@ namespace GeoPortal.Api.Controllers
                 return BadRequest(new { Error = "ProjectId does not reference an existing project." });
 
             return CreatedAtAction(nameof(GetById), new { id = file.Id }, file);
+        }
+
+        [HttpPost("upload")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<UploadedFileResponseDto>> Upload([FromForm] UploadFileRequest request, CancellationToken cancellationToken)
+        {
+            if (request.File == null || request.File.Length == 0)
+            {
+                return BadRequest("No file was uploaded.");
+            }
+
+            var result = await _uploadedFileService.UploadAsync(
+                request.ProjectId,
+                request.File.OpenReadStream(),
+                request.File.FileName,
+                request.File.Length,
+                cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound($"Project with ID '{request.ProjectId}' was not found.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = result.Id },
+                result);
         }
     }
 }
