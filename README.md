@@ -2,17 +2,23 @@
 
 GeoPortal is a geospatial data processing platform being built with .NET 10, Clean Architecture, background processing, and a staged path toward GDAL and PostGIS integration.
 
-The goal is to provide a platform where users can upload spatial datasets such as Shapefiles, GeoPackages and GeoJSON files, process them asynchronously, and expose the processed data through a queryable API.
+The goal is to provide a platform where users can upload spatial datasets such as GeoJSON, Shapefiles, and GeoPackages, process them asynchronously, and expose the resulting data through a modern API.
 
-The current implementation uses SQL Server for the walking skeleton stage. PostgreSQL/PostGIS is planned for the spatial platform phase.
+The current implementation uses SQL Server for the early development phase. PostgreSQL/PostGIS is planned as the long-term spatial platform once spatial querying and dataset storage become core requirements.
 
 ---
 
 # Purpose
 
-GeoPortal is a working reference implementation focused on the design and implementation of modern geospatial platforms.
+GeoPortal is a practical learning and reference implementation focused on the design and development of modern geospatial platforms using the Microsoft ecosystem and open-source GIS technologies.
 
-The project documents architectural decisions, evaluates technical trade-offs, and builds a practical end-to-end geospatial processing platform using modern .NET technologies.
+The project serves several purposes:
+
+- Demonstrate modern .NET architecture and engineering practices
+- Explore geospatial processing workflows
+- Evaluate technology choices and trade-offs
+- Build a reusable foundation for future GIS products and services
+- Document architectural decisions and lessons learned
 
 Key areas of focus include:
 
@@ -20,10 +26,11 @@ Key areas of focus include:
 - API-first development
 - Background processing
 - File upload and storage workflows
-- GDAL-based dataset conversion
-- Spatial database integration
+- Spatial data processing
+- GDAL integration
+- PostGIS integration
 - Cloud-ready storage patterns
-- Multi-tenant SaaS design
+- SaaS-ready architecture
 - Operational resilience
 
 The project intentionally favours simplicity, maintainability, and clear engineering decisions over premature optimisation.
@@ -32,19 +39,24 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current Status
 
-**Status:** Work in Progress
+**Status:** Active Development
 
-The project is currently at the walking skeleton stage.
+Current milestone: **v0.3 – Upload Pipeline**
 
 Implemented so far:
 
-- Solution structure and project separation
-- Core domain entities
-- Service-layer architecture
+- Clean Architecture solution structure
+- Domain-driven project separation
 - Dependency Injection wiring
-- CRUD APIs for core entities
-- Local file storage abstraction
-- Foundation for upload and processing workflows
+- CRUD APIs for Customers, Projects, Files and Jobs
+- Service-layer architecture
+- SQL Server persistence using Entity Framework Core
+- File storage abstraction
+- Local file storage implementation
+- Multipart file upload endpoint
+- Physical file persistence
+- File metadata persistence
+- Swagger/OpenAPI documentation
 
 Current feature status:
 
@@ -53,15 +65,19 @@ Current feature status:
 | Solution Structure | ✅ Complete |
 | Service Layer | ✅ Complete |
 | CRUD APIs | ✅ Complete |
-| Local File Storage Abstraction | ✅ Complete |
-| File Uploads | 🚧 In Progress |
+| SQL Server Persistence | ✅ Complete |
+| Local File Storage | ✅ Complete |
+| File Upload Pipeline | ✅ Complete |
+| Background Worker | 🚧 Next |
 | JWT Authentication | Planned |
-| Worker Processing | Planned |
+| GeoJSON Processing | Planned |
 | GDAL Integration | Planned |
-| PostgreSQL/PostGIS Spatial Platform | Planned |
-| AWS/S3 Storage | Planned |
+| PostgreSQL/PostGIS | Planned |
+| AWS S3 Storage | Planned |
 
-Target architecture:
+---
+
+# Current Architecture
 
 ```text
 Browser
@@ -80,28 +96,12 @@ GeoPortal.Domain
 
 GeoPortal.Infrastructure
     |
-    +-- SQL Server currently
-    +-- PostgreSQL/PostGIS planned
-    +-- Local file storage currently
-    +-- S3 planned
-    +-- GDAL execution planned
+    +-- SQL Server
+    +-- Local File Storage
 
 GeoPortal.Worker
     |
-    +-- Background processing planned
-```
-
----
-
-# Solution Structure
-
-```text
-GeoPortal.Api            HTTP API with thin controllers
-GeoPortal.Application    Use cases, orchestration, DTOs and interfaces
-GeoPortal.Domain         Entities, enums and domain rules
-GeoPortal.Infrastructure Data access, storage and external integrations
-GeoPortal.Worker         Background job processor
-GeoPortal.Web            User interface
+    +-- Background Processing (planned)
 ```
 
 Dependency flow:
@@ -124,124 +124,116 @@ Application
 Domain
 ```
 
-The Application layer defines contracts and use-case-facing services. Infrastructure implements those contracts and is wired through Dependency Injection.
+The Application layer defines contracts, DTOs and service interfaces.
 
-This keeps business logic testable without requiring direct coupling to a database, file storage provider, or GDAL installation.
+Infrastructure implements those contracts and is registered through Dependency Injection.
+
+This allows business logic to remain independent from database implementations, file storage providers, cloud services, and GIS processing engines.
+
+---
+
+# Solution Structure
+
+```text
+GeoPortal.Api            HTTP API endpoints
+GeoPortal.Application    DTOs, interfaces and application services
+GeoPortal.Domain         Entities, enums and domain models
+GeoPortal.Infrastructure EF Core, storage and external integrations
+GeoPortal.Worker         Background processing services
+GeoPortal.Web            User interface
+```
+
+---
+
+# Implemented Features
+
+## Customer Management
+
+Supports CRUD operations for customer records.
+
+## Project Management
+
+Supports CRUD operations for projects linked to customers.
+
+## File Metadata Management
+
+Supports storage and retrieval of uploaded file information including:
+
+- Original file name
+- Stored file name
+- File path
+- File extension
+- File size
+- Processing status
+- Associated project
+
+## File Upload Pipeline
+
+The platform now supports real multipart file uploads.
+
+Workflow:
+
+```text
+Upload File
+    |
+    v
+Store Physical File
+    |
+    v
+Persist Metadata
+    |
+    v
+Retrieve Through API
+```
+
+Uploaded files are currently stored on the local filesystem using the storage abstraction layer.
+
+Example storage structure:
+
+```text
+uploads/
+└── {projectId}/
+    └── {generated-file-name}
+```
 
 ---
 
 # Architecture Decisions
 
-The decisions below are recorded in options-considered, decision and trade-off format because the reasoning behind the design is as important as the implementation.
-
----
-
-## 1. SQL Server First, PostgreSQL/PostGIS Later
-
-### Options Considered
-
-- SQL Server for the walking skeleton
-- PostgreSQL/PostGIS from day one
-- File-based querying through GDAL only
+## SQL Server First, PostGIS Later
 
 ### Decision
 
-Use SQL Server for the early walking skeleton and move to PostgreSQL/PostGIS during the spatial platform phase.
+Use SQL Server during the early development phase and introduce PostgreSQL/PostGIS once spatial querying becomes a core requirement.
 
 ### Why
 
-The immediate goal is to prove the application architecture, service layer, upload pipeline and worker workflow before introducing spatial database complexity.
+Current priorities are:
 
-SQL Server is already familiar and sufficient for the current CRUD and job-tracking requirements.
+- Application architecture
+- Upload workflows
+- Worker processing
+- Job management
 
-PostGIS remains the planned spatial foundation once the project reaches spatial querying, GeoJSON output and dataset storage.
+SQL Server provides a simple and familiar platform for delivering these capabilities before introducing spatial database complexity.
 
-### Trade-offs
+### Trade-off
 
-This creates a future migration step from SQL Server to PostgreSQL/PostGIS.
-
-That trade-off is accepted because the current priority is delivering a working end-to-end processing pipeline before optimising the spatial database layer.
-
----
-
-## 2. PostGIS as the Future Spatial Foundation
-
-### Options Considered
-
-- PostgreSQL + PostGIS
-- SQL Server Spatial
-- File-based querying through GDAL
-
-### Decision
-
-PostGIS will be introduced when the project reaches spatial dataset storage and querying.
-
-### Why
-
-PostGIS is the industry standard for open-source spatial workloads and provides:
-
-- Spatial indexing
-- Rich spatial functions
-- GeoJSON support
-- Strong cloud support
-- Excellent integration with modern GIS tooling
-
-### Trade-offs
-
-The platform will become tied to PostgreSQL for spatial features.
-
-Some advanced spatial operations may require raw SQL rather than pure EF Core.
+A future migration will be required when PostGIS is introduced.
 
 ---
 
-## 3. GDAL via External Process Execution
-
-### Options Considered
-
-- GDAL C# bindings
-- MaxRev.Gdal packages
-- External process execution using ogr2ogr and gdal_translate
+## Storage Abstraction
 
 ### Decision
 
-GDAL will be executed as an external process.
-
-### Why
-
-External execution provides:
-
-- Simpler deployment
-- Better process isolation
-- Easier containerisation
-- Protection against crashes caused by malformed datasets
-
-A failed conversion affects only the child process rather than the worker itself.
-
-### Trade-offs
-
-This approach provides less fine-grained in-process control.
-
-It also requires careful process management, including timeout handling, exit-code checking and stderr capture.
-
----
-
-## 4. File Storage Abstraction
-
-### Options Considered
-
-- Local filesystem only
-- Amazon S3 from day one
-- Storage abstraction with multiple implementations
-
-### Decision
-
-Use a storage abstraction from the beginning.
+Abstract storage from the beginning.
 
 Current implementation:
 
 - LocalFileStorageService
 
-Planned implementation:
+Future implementation:
 
 - S3FileStorageService
 
@@ -249,122 +241,72 @@ Planned implementation:
 
 Storage is a core platform concern.
 
-Introducing the abstraction early keeps local development simple while avoiding a larger refactor when cloud storage is introduced.
-
-### Trade-offs
-
-Abstractions created before multiple implementations exist can become overly tailored to the first implementation.
-
-To reduce this risk, the interface is intentionally kept small and focused.
+Introducing the abstraction early avoids major refactoring when cloud storage is added.
 
 ---
 
-## 5. Background Worker Process
-
-### Options Considered
-
-- Hosted service inside the API
-- Separate worker process
-- Full queue broker such as RabbitMQ or SQS from day one
+## Dedicated Worker Process
 
 ### Decision
 
-Use a dedicated worker process.
+Use a separate worker process rather than processing files directly inside the API.
 
 ### Why
 
-Spatial processing is long-running and resource-intensive.
+Geospatial processing can be:
 
-Separating processing from request handling provides:
+- CPU intensive
+- Memory intensive
+- Long running
 
-- Independent scaling
-- Cleaner deployments
+Separating workloads provides:
+
 - Better fault isolation
-- Reduced API resource contention
-
-### Trade-offs
-
-This adds deployment and operational complexity compared with a single API process.
+- Independent scaling
+- Cleaner deployment boundaries
+- Improved API responsiveness
 
 ---
 
-## 6. Job Processing Strategy
-
-### Planned Approach
-
-Jobs will move through a simple state machine:
-
-```text
-Pending
-    |
-    v
-Processing
-    |
-    v
-Succeeded
-
-or
-
-Failed
-```
-
-Future versions will introduce:
-
-- Retry policies
-- Poison-job limits
-- Multi-worker support
-- PostgreSQL row-locking with FOR UPDATE SKIP LOCKED
-- Stale-job recovery
-
-### Why
-
-The goal is to keep the initial implementation simple while leaving a clear path toward horizontal scaling.
-
----
-
-## 7. Authentication Early
+## GDAL Integration Strategy
 
 ### Decision
 
-JWT authentication is planned early in the roadmap.
-
-### Why
-
-Authentication influences:
-
-- API design
-- Testing
-- Data ownership
-- Multi-tenancy
-
-Adding it while the API surface remains relatively small reduces future rework.
-
-### Trade-offs
-
-Slightly slower early development due to token management during testing.
-
----
-
-## 8. Web Front-End Strategy
-
-### Decision
-
-Start with a server-rendered ASP.NET Core front end.
-
-A React SPA remains a future option once the API surface stabilises.
+Execute GDAL tools through external processes rather than directly through native bindings.
 
 ### Why
 
 Benefits include:
 
 - Simpler deployment
-- Faster iteration
-- Single solution structure
-- Reduced front-end complexity during early development
+- Better crash isolation
+- Easier containerisation
+- Greater operational stability
 
-### Trade-offs
+Future processing services will leverage:
 
-Less flexibility compared with a dedicated SPA architecture.
+- ogr2ogr
+- gdal_translate
+- gdalwarp
+
+---
+
+## Authentication
+
+### Decision
+
+JWT authentication will be introduced early in the roadmap.
+
+### Why
+
+Authentication impacts:
+
+- API design
+- Data ownership
+- Multi-tenancy
+- Authorisation
+
+Adding it before the platform grows significantly reduces future rework.
 
 ---
 
@@ -372,13 +314,49 @@ Less flexibility compared with a dedicated SPA architecture.
 
 | Version | Theme | Scope |
 |----------|--------|--------|
-| v0.1 | Service Layer | Clean Architecture foundation, CRUD APIs |
-| v0.2 | File Storage and Uploads | Storage abstraction and upload pipeline |
-| v0.3 | Authentication | JWT security model |
-| v0.4 | Worker Processing | Job execution and background processing |
-| v0.5 | GDAL Integration | Dataset conversion workflows |
-| v0.6 | Spatial Platform | PostgreSQL/PostGIS migration, spatial querying and GeoJSON output |
+| v0.1 | Service Layer | Clean Architecture foundation and CRUD APIs |
+| v0.2 | File Storage | Storage abstraction and local file storage |
+| v0.3 | Upload Pipeline | Multipart uploads and metadata persistence |
+| v0.4 | Worker Processing | Background jobs and processing lifecycle |
+| v0.5 | GeoJSON Processing | Validation and dataset inspection |
+| v0.6 | GDAL Integration | Dataset conversion workflows |
+| v0.7 | Authentication | JWT authentication and user ownership |
+| v0.8 | PostGIS Platform | Spatial storage and querying |
 | v1.0 | MVP | End-to-end geospatial processing platform |
+
+---
+
+# Next Milestone (v0.4)
+
+The next milestone introduces background processing.
+
+Planned workflow:
+
+```text
+Upload File
+    |
+    v
+Create Processing Job
+    |
+    v
+Worker Picks Job
+    |
+    v
+Processing
+    |
+    +--> Completed
+    |
+    +--> Failed
+```
+
+This provides the foundation for:
+
+- GeoJSON validation
+- Shapefile imports
+- GDAL conversion
+- Raster processing
+- Queue-based processing
+- Future AWS integrations
 
 ---
 
@@ -387,22 +365,20 @@ Less flexibility compared with a dedicated SPA architecture.
 ## Prerequisites
 
 - .NET 10 SDK
-- SQL Server or SQL Server LocalDB
-- Visual Studio 2026 or compatible .NET IDE
+- SQL Server or LocalDB
+- Visual Studio 2026 or compatible IDE
 
-## Run the API
+## Run API
 
 ```bash
 dotnet run --project GeoPortal.Api
 ```
 
-## Run the Worker
+## Run Worker
 
 ```bash
 dotnet run --project GeoPortal.Worker
 ```
-
-Additional setup instructions, database migration steps, Docker Compose configuration and GDAL setup will be documented as the platform evolves.
 
 ---
 
@@ -415,22 +391,33 @@ Additional setup instructions, database migration steps, Docker Compose configur
 - Entity Framework Core
 - SQL Server
 - Clean Architecture
-- Local file storage
+- Swagger / OpenAPI
+- Local File Storage
 
 ## Planned
 
 - JWT Authentication
-- Background Worker processing
+- Background Workers
 - GDAL
 - PostgreSQL
 - PostGIS
 - NetTopologySuite
 - Docker
 - Amazon S3
-- AWS deployment
+- AWS Services
+
+---
+
+# Releases
+
+| Version | Description |
+|-----------|-------------|
+| v0.1 | Service Layer Foundation |
+| v0.2 | File Storage Abstraction |
+| v0.3 | Upload Pipeline |
 
 ---
 
 # Project Status
 
-This repository is under active development and documents the architecture, implementation decisions and evolution of a modern geospatial processing platform built with .NET, background processing, GDAL and PostGIS.
+This repository is under active development and documents the architecture, implementation decisions, and evolution of a modern geospatial processing platform built with .NET, Clean Architecture, background processing, and open-source GIS technologies.
