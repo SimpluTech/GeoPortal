@@ -1,0 +1,29 @@
+# Milestone register
+
+[v0.3.1 — Linux and PostgreSQL/PostGIS Foundation](v0.3.1-foundation.md) is the active release scope.
+
+| Stage | Scope | Status |
+|---|---|---|
+| M0.0 | Baseline review | Complete and accepted |
+| [M0.1](M0.1-project-foundation.md) | Project foundation and governance | Complete and independently approved |
+| M0.2 | PostgreSQL/PostGIS database migration | Next, awaiting separate authorisation |
+| M0.3 | Storage and API hardening | Pending |
+| M0.4 | Testing and development tooling | Pending |
+| M0.5 | Release verification | Pending |
+
+## Future roadmap
+
+Future milestones remain subject to review and approval.
+
+| Version | Theme |
+|---|---|
+| v0.3.2 | Architecture cleanup |
+| v0.4 | Background job processing |
+| v0.5 | GeoJSON processing |
+| v0.6 | Authentication and authorisation |
+| v0.7 | GDAL integration |
+| v0.8 | Spatial data platform |
+| v0.9 | Web application and deployment |
+| v1.0 | Functional MVP |
+| v1.x | Commercial GIS and CAD services |
+| v2.x | Multi-tenant SaaS platform |

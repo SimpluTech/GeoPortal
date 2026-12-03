@@ -360,5 +360,31 @@ MigrationBackup/
 .ionide/
 
 # Fody - auto-generated XML schema
-FodyWeavers.xsduploads/
+FodyWeavers.xsd
+uploads/
 GeoPortal.Api/uploads/
+
+# GeoPortal local configuration. Keep the documented template.
+.env
+.env.*
+!.env.example
+/secrets/
+/.credentials/
+*.local.keys.json
+appsettings.Local.json
+appsettings.*.Local.json
+*.pem
+*.key
+
+# GeoPortal runtime data and local review material.
+/storage/
+/uploads/
+/output/
+/processing/
+/postgres-data/
+/backups/
+/.review/
+/GeoPortal.Worker/uploads/
+*.bak
+*.dump
+*.backup
