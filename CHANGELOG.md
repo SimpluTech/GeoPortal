@@ -7,7 +7,8 @@
 - M0.1 records the approved architecture and establishes agent guidance, milestone and review procedures, development runbooks, SDK selection and a secrets-free configuration template.
 - M0.1 passed independent review, including the standard Linux build of all six projects. The project owner approved a local commit.
 - M0.2 adds the pinned PostgreSQL 18/PostGIS 3.7 development database, Npgsql and NetTopologySuite, a PostgreSQL migration baseline and a repository-local EF Core tool. Independent review passed on 3 December 2026, including the standard Linux build, transitive security audit and database verification.
-- Storage and API hardening, automated test tooling and release verification remain pending.
+- M0.3 adds shared storage, validated multipart uploads with compensation, verified-file job submission, ProblemDetails and temporary database failure handling. Metadata-only upload registration and public job status updates now return 410. Independent review passed on 3 December 2026, including the standard Linux build, transitive audit and database health checks.
+- Automated test tooling and release verification remain pending.
 
 ## v0.3 — Upload pipeline
 

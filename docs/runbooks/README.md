@@ -3,6 +3,7 @@
 - [Development environment](development-environment.md)
 - [Git and independent review](git-workflow.md)
 - [Database initialisation and migrations](database-migration.md)
+- [Shared storage and uploads](storage-and-uploads.md)
 - [Dependency security audit](security-audit.md)
 - [Recovery and backup](recovery-and-backup.md)
 

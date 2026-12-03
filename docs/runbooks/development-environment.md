@@ -14,4 +14,4 @@ The repository requests SDK 10.0.115. The `latestPatch` policy permits installed
 
 The API requires PostgreSQL configuration. Follow the [database migration runbook](database-migration.md) to start the loopback database, restore the local EF Core tool, apply migrations and run the API. Use the ignored local configuration and synthetic data.
 
-The Worker emits a heartbeat and Web serves template pages. Keep their development listeners on loopback. Verify HTTPS certificate trust for HTTPS profiles. Shared storage hardening and expanded launch tooling are subsequent milestones.
+The Worker emits a heartbeat and Web serves template pages. Keep their development listeners on loopback. Verify HTTPS certificate trust for HTTPS profiles. Export the same absolute `Storage__UploadRootPath` for API and Worker. See the [storage runbook](storage-and-uploads.md) for configuration and local integrity checks. Expanded launch tooling is a subsequent milestone.

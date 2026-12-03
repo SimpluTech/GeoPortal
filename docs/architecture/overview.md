@@ -23,11 +23,11 @@ flowchart LR
 | GeoPortal.Domain | Entities, relationships expressed through navigation properties, and statuses. |
 | GeoPortal.Application | Service contracts, DTOs and storage options. |
 | GeoPortal.Infrastructure | EF Core context and migrations, service implementations and local storage adapter. |
-| GeoPortal.Api | HTTP routes, model binding and dependency registration. Customer and job controllers access the context directly. |
-| GeoPortal.Worker | Hosted heartbeat. Its project references Infrastructure; startup currently wires only the hosted service. |
+| GeoPortal.Api | HTTP routes, model binding and dependency registration. The customer controller accesses the context directly. Job routes use the application service. |
+| GeoPortal.Worker | Hosted heartbeat. Startup registers the shared storage adapter and the hosted heartbeat. |
 | GeoPortal.Web | Interactive server Blazor shell and sample pages. |
 
-The API uses EF Core with Npgsql and NetTopologySuite. The development database is PostgreSQL 18 with PostGIS 3.7. EF migrations are applied explicitly. Worker still runs only its heartbeat. Customer has many projects and licences. Project has many uploaded files, and UploadedFile has many conversion jobs. Relationships use required foreign keys with indexes and cascading deletes. Physical files are outside the database. The API writes bytes under a relative uploads root, then saves metadata. The storage contract currently supports saving only. See the [context](../../GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs) and [upload service](../../GeoPortal.Infrastructure/Services/UploadedFileService.cs).
+The API uses EF Core with Npgsql and NetTopologySuite. The development database is PostgreSQL 18 with PostGIS 3.7. EF migrations are applied explicitly. Worker still runs only its heartbeat. Customer has many projects and licences. Project has many uploaded files, and UploadedFile has many conversion jobs. Relationships use required foreign keys with indexes and cascading deletes. Physical files are outside the database. The API stages bytes under an absolute shared root, promotes the verified file and persists a portable relative key. The storage contract supports save, existence checks and cleanup. API failures use ProblemDetails. The [API compatibility notes](api-compatibility.md) describe retired mutation routes. See the [context](../../GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs) and [upload service](../../GeoPortal.Infrastructure/Services/UploadedFileService.cs).
 
 ## Approved target architecture
 

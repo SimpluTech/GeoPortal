@@ -37,7 +37,10 @@ The migration creates Customers, Projects, UploadedFiles, ConversionJobs, Licenc
 
 ## Launch and stop
 
+From the repository root, set the shared storage root before starting the API or Worker. See the [storage runbook](storage-and-uploads.md).
+
 ```bash
+export Storage__UploadRootPath="$PWD/storage"
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project GeoPortal.Api --no-launch-profile -- --urls http://127.0.0.1:5090
 ```
 

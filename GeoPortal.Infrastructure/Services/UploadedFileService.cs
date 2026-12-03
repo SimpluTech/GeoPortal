@@ -1,151 +1,135 @@
-﻿using GeoPortal.Application.Dtos.UploadedFiles;
+using GeoPortal.Application.Dtos.UploadedFiles;
 using GeoPortal.Application.Interfaces;
+using GeoPortal.Application.Options;
+using GeoPortal.Application.Uploads;
 using GeoPortal.Domain.Entities;
-using GeoPortal.Domain.Enums;
 using GeoPortal.Infrastructure.Data;
+using GeoPortal.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace GeoPortal.Infrastructure.Services;
 
-public class UploadedFileService : IUploadedFileService
+public sealed class UploadedFileService(
+    GeoPortalDbContext context,
+    IFileStorageService storage,
+    UploadOptions uploadOptions,
+    ILogger<UploadedFileService> logger) : IUploadedFileService
 {
-    private readonly GeoPortalDbContext _context;
-    private readonly IFileStorageService _fileStorageService;
-
-    public UploadedFileService(
-        GeoPortalDbContext context,
-        IFileStorageService fileStorageService)
-    {
-        _context = context;
-        _fileStorageService = fileStorageService;
-    }
-
     public async Task<List<UploadedFileResponseDto>> GetAllAsync()
     {
-        return await _context.UploadedFiles
-            .Include(f => f.Project)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                OriginalFileName = f.OriginalFileName,
-                StoredFileName = f.StoredFileName,
-                FilePath = f.FilePath,
-                FileExtension = f.FileExtension,
-                FileSizeBytes = f.FileSizeBytes,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project!.Name,
-                CreatedAt = f.CreatedAt
-            })
-            .ToListAsync();
+        var files = await context.UploadedFiles.AsNoTracking().Include(file => file.Project).ToListAsync();
+        return files.Select(file => ToResponse(file, file.Project!.Name)).ToList();
     }
 
     public async Task<UploadedFileResponseDto?> GetByIdAsync(Guid id)
     {
-        return await _context.UploadedFiles
-            .Include(f => f.Project)
-            .Where(f => f.Id == id)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                OriginalFileName = f.OriginalFileName,
-                StoredFileName = f.StoredFileName,
-                FilePath = f.FilePath,
-                FileExtension = f.FileExtension,
-                FileSizeBytes = f.FileSizeBytes,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project!.Name,
-                CreatedAt = f.CreatedAt
-            })
-            .FirstOrDefaultAsync();
+        var file = await context.UploadedFiles.AsNoTracking().Include(file => file.Project)
+            .FirstOrDefaultAsync(file => file.Id == id);
+        return file is null ? null : ToResponse(file, file.Project!.Name);
     }
 
     public async Task<List<UploadedFileResponseDto>?> GetByProjectIdAsync(Guid projectId)
     {
-        var projectExists = await _context.Projects
-            .AnyAsync(p => p.Id == projectId);
-
-        if (!projectExists)
+        var name = await context.Projects.Where(project => project.Id == projectId)
+            .Select(project => project.Name).FirstOrDefaultAsync();
+        if (name is null)
             return null;
 
-        return await _context.UploadedFiles
-            .Include(f => f.Project)
-            .Where(f => f.ProjectId == projectId)
-            .Select(f => new UploadedFileResponseDto
-            {
-                Id = f.Id,
-                OriginalFileName = f.OriginalFileName,
-                StoredFileName = f.StoredFileName,
-                FilePath = f.FilePath,
-                FileExtension = f.FileExtension,
-                FileSizeBytes = f.FileSizeBytes,
-                Status = f.Status,
-                ProjectId = f.ProjectId,
-                ProjectName = f.Project!.Name,
-                CreatedAt = f.CreatedAt
-            })
+        var files = await context.UploadedFiles.AsNoTracking().Where(file => file.ProjectId == projectId)
             .ToListAsync();
-    }
-
-    public async Task<UploadedFileResponseDto?> CreateAsync(CreateUploadedFileDto dto)
-    {
-        var projectExists = await _context.Projects
-            .AnyAsync(p => p.Id == dto.ProjectId);
-
-        if (!projectExists)
-            return null;
-
-        var uploadedFile = new UploadedFile
-        {
-            OriginalFileName = dto.OriginalFileName,
-            StoredFileName = dto.StoredFileName,
-            FilePath = dto.FilePath,
-            FileExtension = dto.FileExtension,
-            FileSizeBytes = dto.FileSizeBytes,
-            ProjectId = dto.ProjectId,
-            Status = UploadedFileStatus.Uploaded
-        };
-
-        _context.UploadedFiles.Add(uploadedFile);
-        await _context.SaveChangesAsync();
-
-        return await GetByIdAsync(uploadedFile.Id);
+        return files.Select(file => ToResponse(file, name)).ToList();
     }
 
     public async Task<UploadedFileResponseDto?> UploadAsync(
-    Guid projectId,
-    Stream stream,
-    string originalFileName,
-    long fileSizeBytes,
-    CancellationToken cancellationToken = default)
+        Guid projectId, Stream stream, string originalFileName, long expectedBytes,
+        CancellationToken cancellationToken = default)
     {
-        var projectExists = await _context.Projects
-            .AnyAsync(p => p.Id == projectId, cancellationToken);
+        if (projectId == Guid.Empty || expectedBytes <= 0)
+            throw new UploadValidationException("A project identifier and a non-empty file are required.");
 
-        if (!projectExists)
+        if (expectedBytes > uploadOptions.MaxFileBytes)
+            throw new UploadValidationException("The file exceeds the upload size limit.", UploadRejection.TooLarge);
+
+        if (string.IsNullOrWhiteSpace(originalFileName) || originalFileName.Length > 255 ||
+            originalFileName is "." or ".." || originalFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
+            originalFileName.Any(char.IsControl))
+            throw new UploadValidationException("Supply a filename without directory components or control characters.");
+
+        var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
+        if (!uploadOptions.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            throw new UploadValidationException("The file extension is not supported.", UploadRejection.UnsupportedExtension);
+
+        var projectName = await context.Projects.Where(project => project.Id == projectId)
+            .Select(project => project.Name).FirstOrDefaultAsync(cancellationToken);
+        if (projectName is null)
             return null;
 
-        var filePath = await _fileStorageService.SaveAsync(
-            stream,
-            originalFileName,
-            projectId,
-            cancellationToken);
-
-        var uploadedFile = new UploadedFile
+        var stored = await storage.SaveAsync(
+            stream, extension, projectId, expectedBytes, uploadOptions.MaxFileBytes, cancellationToken);
+        var file = new UploadedFile
         {
-            OriginalFileName = originalFileName,
-            StoredFileName = Path.GetFileName(filePath),
-            FilePath = filePath,
-            FileExtension = Path.GetExtension(originalFileName),
-            FileSizeBytes = fileSizeBytes,
             ProjectId = projectId,
-            Status = UploadedFileStatus.Uploaded
+            OriginalFileName = originalFileName,
+            StoredFileName = stored.FileName,
+            FilePath = stored.Key,
+            FileExtension = extension,
+            FileSizeBytes = stored.SizeBytes
         };
 
-        _context.UploadedFiles.Add(uploadedFile);
-        await _context.SaveChangesAsync(cancellationToken);
+        var commitAttempted = false;
+        var committed = false;
+        try
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+            context.UploadedFiles.Add(file);
+            await context.SaveChangesAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            commitAttempted = true;
+            await transaction.CommitAsync(CancellationToken.None);
+            committed = true;
+        }
+        catch
+        {
+            if (!commitAttempted)
+            {
+                try
+                {
+                    storage.Delete(projectId, stored.Key);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning("Upload compensation failed for file {FileId}, project {ProjectId} ({ErrorType})",
+                        file.Id, projectId, exception.GetType().Name);
+                }
+            }
+            else if (!committed)
+            {
+                logger.LogWarning("Unconfirmed upload commit for file {FileId}, project {ProjectId}. File retained for reconciliation.",
+                    file.Id, projectId);
+            }
 
-        return await GetByIdAsync(uploadedFile.Id);
+            throw;
+        }
+
+        return ToResponse(file, projectName);
+    }
+
+    private static UploadedFileResponseDto ToResponse(UploadedFile file, string projectName)
+    {
+        var managed = LocalFileStorageService.IsManagedKey(file.ProjectId, file.FilePath);
+        return new UploadedFileResponseDto
+        {
+            Id = file.Id,
+            OriginalFileName = Path.GetFileName(file.OriginalFileName.Replace('\\', '/')),
+            StoredFileName = managed ? Path.GetFileName(file.FilePath) : null,
+            FilePath = managed ? file.FilePath : null,
+            FileExtension = file.FileExtension,
+            FileSizeBytes = file.FileSizeBytes,
+            Status = file.Status,
+            ProjectId = file.ProjectId,
+            ProjectName = projectName,
+            CreatedAt = file.CreatedAt
+        };
     }
 }

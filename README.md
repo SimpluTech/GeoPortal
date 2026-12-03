@@ -39,13 +39,13 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
+**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
 
 | Feature | Current state |
 |---|---|
-| API | Create and read customers, projects, file metadata and conversion jobs. Jobs also have a manual status endpoint. |
+| API | Create and read customers, projects, file metadata and conversion jobs. New jobs require a managed physical upload and start Pending. The public status route returns 410. |
 | Persistence | EF Core with Npgsql and local file storage. |
-| Uploads | Multipart upload writes bytes and persists metadata. A separate JSON endpoint creates metadata. |
+| Uploads | Multipart upload validates input, writes physical bytes and persists metadata. The legacy JSON creation route returns 410. |
 | Worker | Hosted heartbeat. Conversion execution is planned for v0.4. |
 | Web | Blazor template pages without GeoPortal API integration. |
 | API documentation | Development OpenAPI and Swagger UI. |
@@ -57,7 +57,7 @@ The API lacks authentication and customer ownership checks. Keep development ser
 
 # Architecture
 
-Domain defines the core model. Application defines service contracts and DTOs. Infrastructure implements EF Core persistence and local storage. API wires these dependencies, with customer and job controllers currently using EF directly. Worker starts its hosted heartbeat and Web serves its own template pages.
+Domain defines the core model. Application defines service contracts and DTOs. Infrastructure implements EF Core persistence and local storage. API wires these dependencies, with customer routes using EF directly and job routes using the job service. Worker starts its hosted heartbeat and Web serves its own template pages.
 
 See the [current and target architecture](docs/architecture/overview.md), [approved ADRs](docs/decisions/README.md) and [development runbooks](docs/runbooks/README.md).
 
@@ -122,9 +122,10 @@ Uploaded files are currently stored on the local filesystem using the storage ab
 Example storage structure:
 
 ```text
-uploads/
-└── {projectId}/
-    └── {generated-file-name}
+configured-storage-root/
+└── v1/
+    └── {project-id}/
+        └── {generated-file-name}
 ```
 
 ---
@@ -224,7 +225,7 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (next, awaiting authorisation), M0.4 testing and tooling, and M0.5 release verification.
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (next, awaiting authorisation), and M0.5 release verification.
 
 | Version | Theme |
 |---|---|
@@ -249,6 +250,8 @@ Future work remains subject to review and approval. See the [milestone register]
 
 - WSL2 Ubuntu 24.04 and the .NET 10 SDK selected by [global.json](global.json).
 - Docker Engine and Compose for PostgreSQL/PostGIS. See the [database migration runbook](docs/runbooks/database-migration.md) for configuration and explicit migration commands.
+
+Set the same absolute `Storage__UploadRootPath` for API and Worker. See the [storage runbook](docs/runbooks/storage-and-uploads.md) and [API compatibility notes](docs/architecture/api-compatibility.md).
 
 ## Run API
 

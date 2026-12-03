@@ -1,4 +1,5 @@
 using GeoPortal.Infrastructure.Data;
+using GeoPortal.Api.Models;
 using GeoPortal.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,10 +35,11 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Customer customer)
+        public async Task<IActionResult> Create([FromBody] CreateCustomerRequest request, CancellationToken cancellationToken)
         {
+            var customer = new Customer { Name = request.Name.Trim(), Email = request.Email.Trim() };
             _context.Customers.Add(customer);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
 
             return CreatedAtAction(nameof(GetById), new { id = customer.Id }, customer);
         }
