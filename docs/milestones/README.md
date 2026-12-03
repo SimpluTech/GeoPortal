@@ -6,8 +6,8 @@
 |---|---|---|
 | M0.0 | Baseline review | Complete and accepted |
 | [M0.1](M0.1-project-foundation.md) | Project foundation and governance | Complete and independently approved |
-| M0.2 | PostgreSQL/PostGIS database migration | Next, awaiting separate authorisation |
-| M0.3 | Storage and API hardening | Pending |
+| [M0.2](M0.2-postgis-migration.md) | PostgreSQL/PostGIS database migration | Complete and independently approved |
+| M0.3 | Storage and API hardening | Next, awaiting separate authorisation |
 | M0.4 | Testing and development tooling | Pending |
 | M0.5 | Release verification | Pending |
 

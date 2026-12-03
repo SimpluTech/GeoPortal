@@ -12,8 +12,6 @@ dotnet build --no-incremental
 
 The repository requests SDK 10.0.115. The `latestPatch` policy permits installed servicing patches in the same 10.0.1xx feature band at or above the pin. Stable SDK selection excludes prereleases and does not automatically advance the feature band, minor or major version.
 
-The current API requires SQL Server configuration to use its database endpoints. The Worker is a heartbeat and Web serves a template. When a milestone authorises launching those hosts, use `dotnet run --project GeoPortal.Api`, `dotnet run --project GeoPortal.Worker` or `dotnet run --project GeoPortal.Web` as appropriate. Use loopback, and verify HTTPS certificate trust in the relevant client when using an HTTPS profile.
+The API requires PostgreSQL configuration. Follow the [database migration runbook](database-migration.md) to start the loopback database, restore the local EF Core tool, apply migrations and run the API. Use the ignored local configuration and synthetic data.
 
-## Pending M0.2 and later
-
-The [environment template](../../.env.example) documents proposed settings and is not loaded by the current application. Use a private ignored file or local secret store when the runtime configuration exists. Before starting a service, verify that the proposed bindings are free, including WSL, Windows and Docker forwarding, and verify the image digest. PostgreSQL 18 uses a volume at `/var/lib/postgresql`. GeoPortal will own its own Compose project, network, volume and shared storage root. Use synthetic data and GeoPortal-only names. The PostgreSQL bootstrap, EF CLI and reset commands will be documented when their configuration exists.
+The Worker emits a heartbeat and Web serves template pages. Keep their development listeners on loopback. Verify HTTPS certificate trust for HTTPS profiles. Shared storage hardening and expanded launch tooling are subsequent milestones.

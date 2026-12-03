@@ -27,7 +27,7 @@ flowchart LR
 | GeoPortal.Worker | Hosted heartbeat. Its project references Infrastructure; startup currently wires only the hosted service. |
 | GeoPortal.Web | Interactive server Blazor shell and sample pages. |
 
-The API uses EF Core with SQL Server LocalDB. Customer has many projects and licences. Project has many uploaded files, and UploadedFile has many conversion jobs. Relationships use required foreign keys with indexes and cascading deletes. Physical files are outside the database. The API writes bytes under a relative uploads root, then saves metadata. The storage contract currently supports saving only. See the [context](../../GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs) and [upload service](../../GeoPortal.Infrastructure/Services/UploadedFileService.cs).
+The API uses EF Core with Npgsql and NetTopologySuite. The development database is PostgreSQL 18 with PostGIS 3.7. EF migrations are applied explicitly. Worker still runs only its heartbeat. Customer has many projects and licences. Project has many uploaded files, and UploadedFile has many conversion jobs. Relationships use required foreign keys with indexes and cascading deletes. Physical files are outside the database. The API writes bytes under a relative uploads root, then saves metadata. The storage contract currently supports saving only. See the [context](../../GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs) and [upload service](../../GeoPortal.Infrastructure/Services/UploadedFileService.cs).
 
 ## Approved target architecture
 

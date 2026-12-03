@@ -3,7 +3,6 @@ using GeoPortal.Application.Options;
 using GeoPortal.Infrastructure.Data;
 using GeoPortal.Infrastructure.Services;
 using GeoPortal.Infrastructure.Storage;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,8 +26,8 @@ builder.Services.AddScoped<
     IFileStorageService,
     LocalFileStorageService>();
 
-builder.Services.AddDbContext<GeoPortalDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddGeoPortalDatabase(
+    builder.Configuration.GetConnectionString("DefaultConnection"));
 
 var app = builder.Build();
 

@@ -4,7 +4,7 @@ GeoPortal is a geospatial data processing platform being built with .NET 10, Cle
 
 The goal is to provide a platform where users can upload spatial datasets such as GeoJSON, Shapefiles, and GeoPackages, process them asynchronously, and expose the resulting data through a modern API.
 
-The current implementation uses SQL Server for the early development phase. PostgreSQL 18 and PostGIS 3.7 are the approved target for v0.3.1. SQL Server LocalDB remains the current runtime provider.
+The Linux development database uses PostgreSQL 18 and PostGIS 3.7 through Docker Compose. The Windows LocalDB implementation remains available in Git history.
 
 ---
 
@@ -39,19 +39,19 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, awaits authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
+**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
 
 | Feature | Current state |
 |---|---|
 | API | Create and read customers, projects, file metadata and conversion jobs. Jobs also have a manual status endpoint. |
-| Persistence | EF Core with SQL Server LocalDB and local file storage. |
+| Persistence | EF Core with Npgsql and local file storage. |
 | Uploads | Multipart upload writes bytes and persists metadata. A separate JSON endpoint creates metadata. |
 | Worker | Hosted heartbeat. Conversion execution is planned for v0.4. |
 | Web | Blazor template pages without GeoPortal API integration. |
 | API documentation | Development OpenAPI and Swagger UI. |
-| Spatial database | PostgreSQL/PostGIS migration is pending M0.2. |
+| Spatial database | PostgreSQL/PostGIS foundation with NetTopologySuite provider support. Spatial business entities are future work. |
 
-The API lacks authentication and customer ownership checks. Keep development services on loopback and use synthetic data. The SQL Server dependency graph resolves vulnerable System.Security.Cryptography.Pkcs 9.0.4. See the [project context and advisories](PROJECT-CONTEXT.md#security-baseline).
+The API lacks authentication and customer ownership checks. Keep development services on loopback and use synthetic data. The historical SQL Server graph resolved vulnerable System.Security.Cryptography.Pkcs 9.0.4. See the [project context and advisories](PROJECT-CONTEXT.md#security-baseline).
 
 ---
 
@@ -133,7 +133,7 @@ uploads/
 
 ## Database foundation
 
-The initial milestones use SQL Server LocalDB. The approved v0.3.1 target is a fresh PostgreSQL 18/PostGIS 3.7 database with synthetic development data. It preserves the Windows database and backups. See the [database decision](docs/decisions/ADR-004-postgresql-postgis.md).
+The initial milestones used SQL Server LocalDB. M0.2 uses a fresh PostgreSQL 18/PostGIS 3.7 database for synthetic development data. The Windows database and backups remain separate. See the [database decision](docs/decisions/ADR-004-postgresql-postgis.md).
 
 ---
 
@@ -224,7 +224,7 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (next, awaiting authorisation), M0.3 storage and API hardening, M0.4 testing and tooling, and M0.5 release verification.
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (next, awaiting authorisation), M0.4 testing and tooling, and M0.5 release verification.
 
 | Version | Theme |
 |---|---|
@@ -248,13 +248,12 @@ Future work remains subject to review and approval. See the [milestone register]
 ## Prerequisites
 
 - WSL2 Ubuntu 24.04 and the .NET 10 SDK selected by [global.json](global.json).
-- SQL Server-compatible configuration for the current database endpoints. Windows LocalDB is the historical setup and does not run natively in WSL.
-- See the [environment runbook](docs/runbooks/development-environment.md) for verification commands and pending PostgreSQL setup.
+- Docker Engine and Compose for PostgreSQL/PostGIS. See the [database migration runbook](docs/runbooks/database-migration.md) for configuration and explicit migration commands.
 
 ## Run API
 
 ```bash
-dotnet run --project GeoPortal.Api
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project GeoPortal.Api --no-launch-profile -- --urls http://127.0.0.1:5090
 ```
 
 ## Run Worker
@@ -272,7 +271,7 @@ dotnet run --project GeoPortal.Worker
 - .NET 10
 - ASP.NET Core
 - Entity Framework Core
-- SQL Server
+- PostgreSQL, PostGIS and Npgsql
 - Clean Architecture
 - Swagger / OpenAPI
 - Local File Storage
@@ -282,10 +281,6 @@ dotnet run --project GeoPortal.Worker
 - JWT Authentication
 - Background Workers
 - GDAL
-- PostgreSQL
-- PostGIS
-- NetTopologySuite
-- Docker
 - Amazon S3
 - AWS Services
 
