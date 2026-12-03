@@ -8,8 +8,8 @@
 | [M0.1](M0.1-project-foundation.md) | Project foundation and governance | Complete and independently approved |
 | [M0.2](M0.2-postgis-migration.md) | PostgreSQL/PostGIS database migration | Complete and independently approved |
 | [M0.3](M0.3-storage-api.md) | Storage and API hardening | Complete and independently approved |
-| M0.4 | Automated Testing and Development Tooling | Next, awaiting separate authorisation |
-| M0.5 | Release verification | Pending |
+| [M0.4](M0.4-automated-verification.md) | Automated Testing and Development Tooling | Complete and independently approved |
+| M0.5 | Release Verification | Next, awaiting separate authorisation |
 
 ## Future roadmap
 

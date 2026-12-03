@@ -4,6 +4,7 @@
 - [Git and independent review](git-workflow.md)
 - [Database initialisation and migrations](database-migration.md)
 - [Shared storage and uploads](storage-and-uploads.md)
+- [Automated verification and CI](automated-verification.md)
 - [Dependency security audit](security-audit.md)
 - [Recovery and backup](recovery-and-backup.md)
 

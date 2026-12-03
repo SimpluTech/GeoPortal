@@ -1,0 +1,59 @@
+name: GeoPortal verification
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          global-json-file: global.json
+      - name: Restore and enforce vulnerability policy
+        run: scripts/verify.sh restore
+      - name: Build
+        run: dotnet build --no-incremental --no-restore
+      - name: Unit tests and coverage
+        run: scripts/verify.sh unit --logger trx --collect 'XPlat Code Coverage' --results-directory TestResults/unit
+      - name: PostgreSQL integration tests and coverage
+        run: scripts/verify.sh integration --logger trx --collect 'XPlat Code Coverage' --results-directory TestResults/integration
+      - name: Require executed tests and coverage from both suites
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          for suite in ("unit", "integration"):
+              directory = Path("TestResults") / suite
+              counters = [ElementTree.parse(path).find(".//{*}Counters") for path in directory.glob("*.trx")]
+              assert counters and all(item is not None for item in counters), suite
+              assert sum(int(item.attrib["passed"]) for item in counters) > 0, suite
+              assert all(int(item.attrib["total"]) == int(item.attrib["executed"]) for item in counters), suite
+              assert list(directory.rglob("coverage.cobertura.xml")), suite
+          PY
+      - name: Report transitive package vulnerabilities
+        if: ${{ !cancelled() }}
+        run: dotnet list package --vulnerable --include-transitive
+      - name: Publish test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+      - name: Publish coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: warn

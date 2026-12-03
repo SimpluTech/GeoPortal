@@ -1,7 +1,6 @@
 using GeoPortal.Application.Dtos.UploadedFiles;
 using GeoPortal.Application.Interfaces;
 using GeoPortal.Application.Options;
-using GeoPortal.Application.Uploads;
 using GeoPortal.Domain.Entities;
 using GeoPortal.Infrastructure.Data;
 using GeoPortal.Infrastructure.Storage;
@@ -45,20 +44,7 @@ public sealed class UploadedFileService(
         Guid projectId, Stream stream, string originalFileName, long expectedBytes,
         CancellationToken cancellationToken = default)
     {
-        if (projectId == Guid.Empty || expectedBytes <= 0)
-            throw new UploadValidationException("A project identifier and a non-empty file are required.");
-
-        if (expectedBytes > uploadOptions.MaxFileBytes)
-            throw new UploadValidationException("The file exceeds the upload size limit.", UploadRejection.TooLarge);
-
-        if (string.IsNullOrWhiteSpace(originalFileName) || originalFileName.Length > 255 ||
-            originalFileName is "." or ".." || originalFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            originalFileName.Any(char.IsControl))
-            throw new UploadValidationException("Supply a filename without directory components or control characters.");
-
-        var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
-        if (!uploadOptions.AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
-            throw new UploadValidationException("The file extension is not supported.", UploadRejection.UnsupportedExtension);
+        var extension = uploadOptions.ValidateFile(projectId, originalFileName, expectedBytes);
 
         var projectName = await context.Projects.Where(project => project.Id == projectId)
             .Select(project => project.Name).FirstOrDefaultAsync(cancellationToken);

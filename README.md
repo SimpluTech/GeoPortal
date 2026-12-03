@@ -39,7 +39,7 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
+**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, is complete and independently approved. M0.5, Release Verification, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
 
 | Feature | Current state |
 |---|---|
@@ -225,7 +225,7 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (next, awaiting authorisation), and M0.5 release verification.
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5 release verification (next, awaiting authorisation).
 
 | Version | Theme |
 |---|---|
@@ -252,6 +252,8 @@ Future work remains subject to review and approval. See the [milestone register]
 - Docker Engine and Compose for PostgreSQL/PostGIS. See the [database migration runbook](docs/runbooks/database-migration.md) for configuration and explicit migration commands.
 
 Set the same absolute `Storage__UploadRootPath` for API and Worker. See the [storage runbook](docs/runbooks/storage-and-uploads.md) and [API compatibility notes](docs/architecture/api-compatibility.md).
+
+Use the [automated verification runbook](docs/runbooks/automated-verification.md) to build and run the unit and isolated PostGIS test suites.
 
 ## Run API
 

@@ -12,14 +12,7 @@ var uploads = builder.Configuration.GetSection("Uploads");
 var uploadOptions = new UploadOptions();
 uploadOptions.MaxFileBytes = uploads.GetValue<long?>("MaxFileBytes") ?? uploadOptions.MaxFileBytes;
 uploadOptions.AllowedExtensions = uploads.GetSection("AllowedExtensions").Get<string[]>() ?? uploadOptions.AllowedExtensions;
-if (uploadOptions.MaxFileBytes <= 0 ||
-    uploadOptions.MaxFileBytes > long.MaxValue - UploadOptions.MultipartOverheadBytes ||
-    uploadOptions.AllowedExtensions.Length == 0 ||
-    uploadOptions.AllowedExtensions.Any(extension => extension is null || extension.Length is < 2 or > 11 ||
-        extension[0] != '.' || !extension[1..].All(char.IsAsciiLetterOrDigit)))
-{
-    throw new InvalidOperationException("Configure a positive upload size and at least one valid extension under Uploads.");
-}
+uploadOptions.Validate();
 
 builder.Services.AddSingleton(uploadOptions);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadOptions.MaxRequestBytes);
@@ -66,3 +59,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

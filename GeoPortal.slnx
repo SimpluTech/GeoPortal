@@ -5,4 +5,8 @@
   <Project Path="GeoPortal.Infrastructure/GeoPortal.Infrastructure.csproj" />
   <Project Path="GeoPortal.Web/GeoPortal.Web.csproj" />
   <Project Path="GeoPortal.Worker/GeoPortal.Worker.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/GeoPortal.UnitTests/GeoPortal.UnitTests.csproj" />
+    <Project Path="tests/GeoPortal.IntegrationTests/GeoPortal.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
