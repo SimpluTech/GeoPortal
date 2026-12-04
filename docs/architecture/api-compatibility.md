@@ -4,7 +4,7 @@ GeoPortal development is loopback only. Customer ownership and authentication ar
 
 | Operation | Behaviour |
 |---|---|
-| `POST /api/customers` | Accepts name and email. IDs, timestamps and navigation properties are server-managed. Name and email are required and bounded at 200 and 254 characters. |
+| `POST /api/customers` | Accepts name and email. IDs, timestamps and navigation properties are server-managed. Name and email are required and bounded at 200 and 254 characters. The scoped customer service returns a DTO with `id`, `name`, `email`, `createdAt`, nullable `updatedAt` and empty `projects` and `licences` arrays. The same fields are used on reads, and creation returns 201 with a Location to the read route. |
 | `POST /api/projects` | Accepts name, optional description and customer ID. Name and description are bounded at 200 and 2,000 characters. A missing customer returns 404. |
 | `POST /api/uploaded-files` | Returns 410 with migration guidance. Register new files with the multipart endpoint. Existing metadata records remain readable. |
 | `POST /api/uploaded-files/upload` | Requires a valid project and a non-empty file. Invalid project identifiers or filenames return 400, missing projects return 404, oversized uploads return 413 and unsupported extensions return 415. |

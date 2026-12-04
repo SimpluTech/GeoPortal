@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- v0.3.2 M1.2 moves customer persistence behind a service and preserves the existing HTTP response shape. Request cancellation now reaches active service and EF operations. Adds focused regression tests and updates the offline architecture knowledge base.
+
 ### v0.3.1 — Linux and PostgreSQL/PostGIS Foundation
 
 - M0.1 records the approved architecture and establishes agent guidance, milestone and review procedures, development runbooks, SDK selection and a secrets-free configuration template.

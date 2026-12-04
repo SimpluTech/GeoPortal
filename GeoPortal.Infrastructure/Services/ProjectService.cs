@@ -15,7 +15,7 @@ public class ProjectService : IProjectService
         _context = context;
     }
 
-    public async Task<List<ProjectResponseDto>> GetAllAsync()
+    public async Task<List<ProjectResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Projects
             .Include(p => p.Customer)
@@ -28,10 +28,10 @@ public class ProjectService : IProjectService
                 CustomerName = p.Customer!.Name,
                 CreatedAt = p.CreatedAt
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<ProjectResponseDto?> GetByIdAsync(Guid id)
+    public async Task<ProjectResponseDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Projects
             .Include(p => p.Customer)
@@ -45,13 +45,13 @@ public class ProjectService : IProjectService
                 CustomerName = p.Customer!.Name,
                 CreatedAt = p.CreatedAt
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<List<ProjectResponseDto>?> GetByCustomerIdAsync(Guid customerId)
+    public async Task<List<ProjectResponseDto>?> GetByCustomerIdAsync(Guid customerId, CancellationToken cancellationToken = default)
     {
         var customerExists = await _context.Customers
-            .AnyAsync(c => c.Id == customerId);
+            .AnyAsync(c => c.Id == customerId, cancellationToken);
 
         if (!customerExists)
             return null;
@@ -68,13 +68,13 @@ public class ProjectService : IProjectService
                 CustomerName = p.Customer!.Name,
                 CreatedAt = p.CreatedAt
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<ProjectResponseDto?> CreateAsync(CreateProjectDto dto)
+    public async Task<ProjectResponseDto?> CreateAsync(CreateProjectDto dto, CancellationToken cancellationToken = default)
     {
         var customerName = await _context.Customers.Where(c => c.Id == dto.CustomerId)
-            .Select(c => c.Name).FirstOrDefaultAsync();
+            .Select(c => c.Name).FirstOrDefaultAsync(cancellationToken);
 
         if (customerName is null)
             return null;
@@ -87,7 +87,7 @@ public class ProjectService : IProjectService
         };
 
         _context.Projects.Add(project);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return new ProjectResponseDto
         {

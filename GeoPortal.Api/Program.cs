@@ -26,6 +26,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+
 builder.Services.AddScoped<IProjectService, ProjectService>();
 
 builder.Services.AddScoped<IUploadedFileService, UploadedFileService>();
