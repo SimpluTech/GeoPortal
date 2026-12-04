@@ -2,7 +2,7 @@
 window.geoPortalKnowledge = {
   "meta": {
     "release": "v0.3.1",
-    "current": "v0.3.2 · M1.2",
+    "current": "v0.3.2 · M1.3A candidate",
     "updated": "2026-12-04",
     "repository": "https://github.com/SimpluTech/GeoPortal",
     "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1",
@@ -18,8 +18,7 @@ window.geoPortalKnowledge = {
       "Storage and database commits require compensation or reconciliation on failure.",
       "Manual debugger walkthroughs remain deferred.",
       "Conversion registration verifies size and managed path. It does not verify same-size content integrity.",
-      "Missing, invalid or unavailable managed storage still yields 409 at job registration. A probe cannot reliably separate every root outage from missing bytes.",
-      "The main README includes historical pre-publication wording. The released tag and project context record publication."
+      "Missing, invalid or unavailable managed storage still yields 409 at job registration. A probe cannot reliably separate every root outage from missing bytes."
     ]
   },
   "components": [
@@ -2262,8 +2261,8 @@ window.geoPortalKnowledge = {
       "title": "Architecture cleanup",
       "status": "In progress",
       "objective": "Reduce risk before v0.4 processing",
-      "completed": "M1.1 and knowledge base accepted. M1.2 implementation and regression tests prepared.",
-      "remaining": "Independent review, commit authorisation and release.",
+      "completed": "M1.1, the offline knowledge base and M1.2 accepted. M1.3A local readiness underway.",
+      "remaining": "M1.3A verification and separate publication approval.",
       "decisions": [
         "ADR-003",
         "ADR-011",
@@ -2272,7 +2271,9 @@ window.geoPortalKnowledge = {
       "acceptance": "Preserve API contracts and add targeted regression evidence",
       "evidence": "M1.1 documentation on the released baseline",
       "sources": [
-        "docs/milestones/M1.1-architecture-review.md"
+        "docs/milestones/M1.1-architecture-review.md",
+        "docs/milestones/M1.3a-local-release-readiness.md",
+        "docs/publication/v0.3.2-draft.md"
       ]
     },
     {
@@ -2295,10 +2296,10 @@ window.geoPortalKnowledge = {
     {
       "id": "m1.2",
       "title": "Architecture cleanup implementation",
-      "status": "In progress",
+      "status": "Completed",
       "objective": "Isolate customer API boundary and propagate cancellation",
       "completed": "Customer DTO/service, request cancellation and storage investigation implemented.",
-      "remaining": "Independent review and commit authorisation.",
+      "remaining": "Worker storage classification deferred to v0.4.",
       "decisions": [
         "ADR-003",
         "ADR-011"
@@ -2308,6 +2309,24 @@ window.geoPortalKnowledge = {
       "sources": [
         "docs/milestones/M1.2-architecture-cleanup-implementation.md",
         "docs/milestones/M1.2-architecture-cleanup-plan.md"
+      ]
+    },
+    {
+      "id": "m1.3a",
+      "title": "Local release readiness",
+      "status": "In progress",
+      "objective": "Verify the committed v0.3.2 candidate locally.",
+      "completed": "Accepted M1.2 scope and draft release notes recorded.",
+      "remaining": "Review the local evidence before authorising M1.3B.",
+      "decisions": [
+        "ADR-011",
+        "ADR-012"
+      ],
+      "acceptance": "Clean standard build, both suites, audit, fresh isolated migration and offline knowledge-base checks.",
+      "evidence": "M1.3A review archive records the committed-candidate results.",
+      "sources": [
+        "docs/milestones/M1.3a-local-release-readiness.md",
+        "docs/publication/v0.3.2-draft.md"
       ]
     },
     {
@@ -2996,6 +3015,8 @@ window.geoPortalKnowledge = {
     "docs/publication/v0.1-tag-verification.md",
     "docs/milestones/M1.1-architecture-review.md",
     "docs/milestones/M1.2-architecture-cleanup-plan.md",
-    "docs/milestones/M1.2-architecture-cleanup-implementation.md"
+    "docs/milestones/M1.2-architecture-cleanup-implementation.md",
+    "docs/milestones/M1.3a-local-release-readiness.md",
+    "docs/publication/v0.3.2-draft.md"
   ]
 };

@@ -13,7 +13,9 @@
 | M0.5B | Controlled publication and hosted verification | Complete |
 | M0.5C | Final merge and v0.3.1 release | Complete |
 | [M1.1](M1.1-architecture-review.md) | Architecture review | Accepted |
-| [M1.2](M1.2-architecture-cleanup-implementation.md) | Architecture cleanup | Implemented, awaiting independent review and commit authorisation |
+| [M1.2](M1.2-architecture-cleanup-implementation.md) | Architecture cleanup | Accepted |
+| [M1.3A](M1.3a-local-release-readiness.md) | Local release readiness | v0.3.2 candidate verification |
+| M1.3B | Branch publication and hosted verification | Awaiting separate authorisation |
 
 ## Future roadmap
 
