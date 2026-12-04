@@ -1,4 +1,4 @@
-﻿using GeoPortal.Application.Dtos.UploadedFiles;
+using GeoPortal.Application.Dtos.UploadedFiles;
 using GeoPortal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using GeoPortal.Api.Models;
@@ -40,21 +40,14 @@ namespace GeoPortal.Api.Controllers
             var files = await _uploadedFileService.GetByProjectIdAsync(projectId);
 
             if (files is null)
-                return NotFound(new { Error = "Project not found." });
+                return Problem(statusCode: 404, detail: "Project not found.");
 
             return Ok(files);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateUploadedFileDto dto)
-        {
-            var file = await _uploadedFileService.CreateAsync(dto);
-
-            if (file is null)
-                return BadRequest(new { Error = "ProjectId does not reference an existing project." });
-
-            return CreatedAtAction(nameof(GetById), new { id = file.Id }, file);
-        }
+        public IActionResult Create() =>
+            Problem(statusCode: 410, detail: "Metadata-only registration is retired. Use POST /api/uploaded-files/upload with multipart/form-data.");
 
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
@@ -62,19 +55,20 @@ namespace GeoPortal.Api.Controllers
         {
             if (request.File == null || request.File.Length == 0)
             {
-                return BadRequest("No file was uploaded.");
+                return Problem(statusCode: 400, detail: "A non-empty file is required.");
             }
 
+            await using var stream = request.File.OpenReadStream();
             var result = await _uploadedFileService.UploadAsync(
                 request.ProjectId,
-                request.File.OpenReadStream(),
+                stream,
                 request.File.FileName,
                 request.File.Length,
                 cancellationToken);
 
             if (result == null)
             {
-                return NotFound($"Project with ID '{request.ProjectId}' was not found.");
+                return Problem(statusCode: 404, detail: "Project not found.");
             }
 
             return CreatedAtAction(

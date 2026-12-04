@@ -4,7 +4,7 @@ GeoPortal is a geospatial data processing platform being built with .NET 10, Cle
 
 The goal is to provide a platform where users can upload spatial datasets such as GeoJSON, Shapefiles, and GeoPackages, process them asynchronously, and expose the resulting data through a modern API.
 
-The current implementation uses SQL Server for the early development phase. PostgreSQL/PostGIS is planned as the long-term spatial platform once spatial querying and dataset storage become core requirements.
+The Linux development database uses PostgreSQL 18 and PostGIS 3.7 through Docker Compose. The Windows LocalDB implementation remains available in Git history.
 
 ---
 
@@ -37,98 +37,29 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 ---
 
-# Current Status
+# Current status
 
-**Status:** Active Development
+**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, is complete and independently approved. M0.5A local release readiness is complete and approved. The latest implemented feature milestone is v0.3, the upload pipeline.
 
-Current milestone: **v0.3 – Upload Pipeline**
+| Feature | Current state |
+|---|---|
+| API | Create and read customers, projects, file metadata and conversion jobs. New jobs require a managed physical upload and start Pending. The public status route returns 410. |
+| Persistence | EF Core with Npgsql and local file storage. |
+| Uploads | Multipart upload validates input, writes physical bytes and persists metadata. The legacy JSON creation route returns 410. |
+| Worker | Hosted heartbeat. Conversion execution is planned for v0.4. |
+| Web | Blazor template pages without GeoPortal API integration. |
+| API documentation | Development OpenAPI and Swagger UI. |
+| Spatial database | PostgreSQL/PostGIS foundation with NetTopologySuite provider support. Spatial business entities are future work. |
 
-Implemented so far:
-
-- Clean Architecture solution structure
-- Domain-driven project separation
-- Dependency Injection wiring
-- CRUD APIs for Customers, Projects, Files and Jobs
-- Service-layer architecture
-- SQL Server persistence using Entity Framework Core
-- File storage abstraction
-- Local file storage implementation
-- Multipart file upload endpoint
-- Physical file persistence
-- File metadata persistence
-- Swagger/OpenAPI documentation
-
-Current feature status:
-
-| Feature | Status |
-|----------|----------|
-| Solution Structure | ✅ Complete |
-| Service Layer | ✅ Complete |
-| CRUD APIs | ✅ Complete |
-| SQL Server Persistence | ✅ Complete |
-| Local File Storage | ✅ Complete |
-| File Upload Pipeline | ✅ Complete |
-| Background Worker | 🚧 Next |
-| JWT Authentication | Planned |
-| GeoJSON Processing | Planned |
-| GDAL Integration | Planned |
-| PostgreSQL/PostGIS | Planned |
-| AWS S3 Storage | Planned |
+The API lacks authentication and customer ownership checks. Keep development services on loopback and use synthetic data. The historical SQL Server graph resolved vulnerable System.Security.Cryptography.Pkcs 9.0.4. See the [project context and advisories](PROJECT-CONTEXT.md#security-baseline).
 
 ---
 
-# Current Architecture
+# Architecture
 
-```text
-Browser
-    |
-    v
-GeoPortal.Web
-    |
-    v
-GeoPortal.Api
-    |
-    v
-GeoPortal.Application
-    |
-    v
-GeoPortal.Domain
+Domain defines the core model. Application defines service contracts and DTOs. Infrastructure implements EF Core persistence and local storage. API wires these dependencies, with customer routes using EF directly and job routes using the job service. Worker starts its hosted heartbeat and Web serves its own template pages.
 
-GeoPortal.Infrastructure
-    |
-    +-- SQL Server
-    +-- Local File Storage
-
-GeoPortal.Worker
-    |
-    +-- Background Processing (planned)
-```
-
-Dependency flow:
-
-```text
-Api
-  |
-  v
-Application
-  |
-  v
-Domain
-
-Infrastructure
-  |
-  v
-Application
-  |
-  v
-Domain
-```
-
-The Application layer defines contracts, DTOs and service interfaces.
-
-Infrastructure implements those contracts and is registered through Dependency Injection.
-
-This allows business logic to remain independent from database implementations, file storage providers, cloud services, and GIS processing engines.
+See the [current and target architecture](docs/architecture/overview.md), [approved ADRs](docs/decisions/README.md) and [development runbooks](docs/runbooks/README.md).
 
 ---
 
@@ -136,11 +67,11 @@ This allows business logic to remain independent from database implementations, 
 
 ```text
 GeoPortal.Api            HTTP API endpoints
-GeoPortal.Application    DTOs, interfaces and application services
+GeoPortal.Application    DTOs and service interfaces
 GeoPortal.Domain         Entities, enums and domain models
 GeoPortal.Infrastructure EF Core, storage and external integrations
-GeoPortal.Worker         Background processing services
-GeoPortal.Web            User interface
+GeoPortal.Worker         Hosted Worker, currently a heartbeat
+GeoPortal.Web            Blazor template and future user interface
 ```
 
 ---
@@ -149,11 +80,11 @@ GeoPortal.Web            User interface
 
 ## Customer Management
 
-Supports CRUD operations for customer records.
+Supports listing, retrieving and creating customer records.
 
 ## Project Management
 
-Supports CRUD operations for projects linked to customers.
+Supports listing, retrieving and creating projects, with a customer filter.
 
 ## File Metadata Management
 
@@ -191,35 +122,19 @@ Uploaded files are currently stored on the local filesystem using the storage ab
 Example storage structure:
 
 ```text
-uploads/
-└── {projectId}/
-    └── {generated-file-name}
+configured-storage-root/
+└── v1/
+    └── {project-id}/
+        └── {generated-file-name}
 ```
 
 ---
 
 # Architecture Decisions
 
-## SQL Server First, PostGIS Later
+## Database foundation
 
-### Decision
-
-Use SQL Server during the early development phase and introduce PostgreSQL/PostGIS once spatial querying becomes a core requirement.
-
-### Why
-
-Current priorities are:
-
-- Application architecture
-- Upload workflows
-- Worker processing
-- Job management
-
-SQL Server provides a simple and familiar platform for delivering these capabilities before introducing spatial database complexity.
-
-### Trade-off
-
-A future migration will be required when PostGIS is introduced.
+The initial milestones used SQL Server LocalDB. M0.2 uses a fresh PostgreSQL 18/PostGIS 3.7 database for synthetic development data. The Windows database and backups remain separate. See the [database decision](docs/decisions/ADR-004-postgresql-postgis.md).
 
 ---
 
@@ -233,9 +148,7 @@ Current implementation:
 
 - LocalFileStorageService
 
-Future implementation:
-
-- S3FileStorageService
+An S3 adapter is a possible future extension.
 
 ### Why
 
@@ -249,7 +162,7 @@ Introducing the abstraction early avoids major refactoring when cloud storage is
 
 ### Decision
 
-Use a separate worker process rather than processing files directly inside the API.
+Use a dedicated Worker process for future conversion execution.
 
 ### Why
 
@@ -272,7 +185,7 @@ Separating workloads provides:
 
 ### Decision
 
-Execute GDAL tools through external processes rather than directly through native bindings.
+The earlier design proposes invoking GDAL command-line tools as external processes. The integration mechanism remains pending v0.7.
 
 ### Why
 
@@ -283,7 +196,7 @@ Benefits include:
 - Easier containerisation
 - Greater operational stability
 
-Future processing services will leverage:
+Candidate tools include:
 
 - ogr2ogr
 - gdal_translate
@@ -295,7 +208,7 @@ Future processing services will leverage:
 
 ### Decision
 
-JWT authentication will be introduced early in the roadmap.
+Authentication and authorisation are planned for v0.6. Token and identity choices remain pending.
 
 ### Why
 
@@ -312,51 +225,22 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-| Version | Theme | Scope |
-|----------|--------|--------|
-| v0.1 | Service Layer | Clean Architecture foundation and CRUD APIs |
-| v0.2 | File Storage | Storage abstraction and local file storage |
-| v0.3 | Upload Pipeline | Multipart uploads and metadata persistence |
-| v0.4 | Worker Processing | Background jobs and processing lifecycle |
-| v0.5 | GeoJSON Processing | Validation and dataset inspection |
-| v0.6 | GDAL Integration | Dataset conversion workflows |
-| v0.7 | Authentication | JWT authentication and user ownership |
-| v0.8 | PostGIS Platform | Spatial storage and querying |
-| v1.0 | MVP | End-to-end geospatial processing platform |
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5A local release verification (complete). M0.5B awaits separate authorisation.
 
----
+| Version | Theme |
+|---|---|
+| v0.3.2 | Architecture cleanup |
+| v0.4 | Background job processing |
+| v0.5 | GeoJSON processing |
+| v0.6 | Authentication and authorisation |
+| v0.7 | GDAL integration |
+| v0.8 | Spatial data platform |
+| v0.9 | Web application and deployment |
+| v1.0 | Functional MVP |
+| v1.x | Commercial GIS and CAD services |
+| v2.x | Multi-tenant SaaS platform |
 
-# Next Milestone (v0.4)
-
-The next milestone introduces background processing.
-
-Planned workflow:
-
-```text
-Upload File
-    |
-    v
-Create Processing Job
-    |
-    v
-Worker Picks Job
-    |
-    v
-Processing
-    |
-    +--> Completed
-    |
-    +--> Failed
-```
-
-This provides the foundation for:
-
-- GeoJSON validation
-- Shapefile imports
-- GDAL conversion
-- Raster processing
-- Queue-based processing
-- Future AWS integrations
+Future work remains subject to review and approval. See the [milestone register](docs/milestones/README.md) and [changelog](CHANGELOG.md).
 
 ---
 
@@ -364,14 +248,19 @@ This provides the foundation for:
 
 ## Prerequisites
 
-- .NET 10 SDK
-- SQL Server or LocalDB
-- Visual Studio 2026 or compatible IDE
+- WSL2 Ubuntu 24.04 and the .NET 10 SDK selected by [global.json](global.json).
+- Docker Engine and Compose for PostgreSQL/PostGIS. See the [database migration runbook](docs/runbooks/database-migration.md) for configuration and explicit migration commands.
+
+Set the same absolute `Storage__UploadRootPath` for API and Worker. See the [storage runbook](docs/runbooks/storage-and-uploads.md) and [API compatibility notes](docs/architecture/api-compatibility.md).
+
+Use the [automated verification runbook](docs/runbooks/automated-verification.md) to build and run the unit and isolated PostGIS test suites.
 
 ## Run API
 
+Start the database, configure `ConnectionStrings__DefaultConnection` and apply the migrations in the same shell before launching. [Database migration runbook](docs/runbooks/database-migration.md)
+
 ```bash
-dotnet run --project GeoPortal.Api
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project GeoPortal.Api --no-launch-profile -- --urls http://127.0.0.1:5090
 ```
 
 ## Run Worker
@@ -389,7 +278,7 @@ dotnet run --project GeoPortal.Worker
 - .NET 10
 - ASP.NET Core
 - Entity Framework Core
-- SQL Server
+- PostgreSQL, PostGIS and Npgsql
 - Clean Architecture
 - Swagger / OpenAPI
 - Local File Storage
@@ -399,16 +288,18 @@ dotnet run --project GeoPortal.Worker
 - JWT Authentication
 - Background Workers
 - GDAL
-- PostgreSQL
-- PostGIS
-- NetTopologySuite
-- Docker
 - Amazon S3
 - AWS Services
 
 ---
 
+# Source availability and licensing
+
+GeoPortal source code is publicly visible in [SimpluTech/GeoPortal](https://github.com/SimpluTech/GeoPortal). First-party code remains under default copyright and carries no general open-source licence grant. Third-party components remain subject to their respective licences. Future licensing arrangements may be considered separately. [Third-party notices](THIRD-PARTY-NOTICES.md)
+
 # Releases
+
+The [v0.3.1 release notes](docs/publication/v0.3.1-draft.md) are a draft. See the [publication readiness assessment](docs/publication/publication-readiness.md) for approval and licensing decisions.
 
 | Version | Description |
 |-----------|-------------|

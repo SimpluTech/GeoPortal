@@ -1,4 +1,4 @@
-﻿using GeoPortal.Application.Dtos.Projects;
+using GeoPortal.Application.Dtos.Projects;
 using GeoPortal.Application.Interfaces;
 using GeoPortal.Domain.Entities;
 using GeoPortal.Infrastructure.Data;
@@ -73,15 +73,15 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectResponseDto?> CreateAsync(CreateProjectDto dto)
     {
-        var customerExists = await _context.Customers
-            .AnyAsync(c => c.Id == dto.CustomerId);
+        var customerName = await _context.Customers.Where(c => c.Id == dto.CustomerId)
+            .Select(c => c.Name).FirstOrDefaultAsync();
 
-        if (!customerExists)
+        if (customerName is null)
             return null;
 
         var project = new Project
         {
-            Name = dto.Name,
+            Name = dto.Name.Trim(),
             Description = dto.Description,
             CustomerId = dto.CustomerId
         };
@@ -89,6 +89,14 @@ public class ProjectService : IProjectService
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
-        return await GetByIdAsync(project.Id);
+        return new ProjectResponseDto
+        {
+            Id = project.Id,
+            Name = project.Name,
+            Description = project.Description,
+            CustomerId = project.CustomerId,
+            CustomerName = customerName,
+            CreatedAt = project.CreatedAt
+        };
     }
 }

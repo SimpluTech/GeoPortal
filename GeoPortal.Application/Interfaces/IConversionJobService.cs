@@ -1,4 +1,4 @@
-﻿using GeoPortal.Application.Dtos.ConversionJobs;
+using GeoPortal.Application.Dtos.ConversionJobs;
 
 namespace GeoPortal.Application.Interfaces;
 
@@ -10,7 +10,6 @@ public interface IConversionJobService
 
     Task<List<ConversionJobResponseDto>?> GetByUploadedFileIdAsync(Guid uploadedFileId);
 
-    Task<ConversionJobResponseDto?> CreateAsync(CreateConversionJobDto dto);
-
-    Task<ConversionJobResponseDto?> UpdateStatusAsync(Guid id, UpdateConversionJobStatusDto dto);
+    Task<(ConversionJobResponseDto? Job, bool UploadFound)> CreateAsync(
+        CreateConversionJobDto dto, CancellationToken cancellationToken);
 }

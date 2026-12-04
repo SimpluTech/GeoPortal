@@ -1,4 +1,4 @@
-﻿using GeoPortal.Application.Dtos.Projects;
+using GeoPortal.Application.Dtos.Projects;
 using GeoPortal.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -39,7 +39,7 @@ namespace GeoPortal.Api.Controllers
             var projects = await _projectService.GetByCustomerIdAsync(customerId);
 
             if (projects is null)
-                return NotFound(new { Error = "Customer not found." });
+                return Problem(statusCode: 404, detail: "Customer not found.");
 
             return Ok(projects);
         }
@@ -47,10 +47,13 @@ namespace GeoPortal.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateProjectDto dto)
         {
+            if (dto.CustomerId == Guid.Empty)
+                return Problem(statusCode: 400, detail: "A customer identifier is required.");
+
             var project = await _projectService.CreateAsync(dto);
 
             if (project is null)
-                return BadRequest(new { Error = "CustomerId does not reference an existing customer." });
+                return Problem(statusCode: 404, detail: "Customer not found.");
 
             return CreatedAtAction(nameof(GetById), new { id = project.Id }, project);
         }

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 
 namespace GeoPortal.Api.Models;
 
@@ -6,5 +6,5 @@ public class UploadFileRequest
 {
     public Guid ProjectId { get; set; }
 
-    public IFormFile File { get; set; } = null!;
+    public IFormFile? File { get; set; }
 }

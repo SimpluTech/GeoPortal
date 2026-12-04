@@ -1,13 +1,25 @@
+using GeoPortal.Api.Errors;
+using Microsoft.AspNetCore.Http.Features;
 using GeoPortal.Application.Interfaces;
 using GeoPortal.Application.Options;
 using GeoPortal.Infrastructure.Data;
 using GeoPortal.Infrastructure.Services;
 using GeoPortal.Infrastructure.Storage;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+var uploads = builder.Configuration.GetSection("Uploads");
+var uploadOptions = new UploadOptions();
+uploadOptions.MaxFileBytes = uploads.GetValue<long?>("MaxFileBytes") ?? uploadOptions.MaxFileBytes;
+uploadOptions.AllowedExtensions = uploads.GetSection("AllowedExtensions").Get<string[]>() ?? uploadOptions.AllowedExtensions;
+uploadOptions.Validate();
+
+builder.Services.AddSingleton(uploadOptions);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadOptions.MaxRequestBytes);
+builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = uploadOptions.MaxRequestBytes);
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+    options.InvalidModelStateResponseFactory = ApiErrors.InvalidModel);
 
 builder.Services.AddOpenApi();
 
@@ -20,17 +32,17 @@ builder.Services.AddScoped<IUploadedFileService, UploadedFileService>();
 
 builder.Services.AddScoped<IConversionJobService, ConversionJobService>();
 
-builder.Services.Configure<StorageOptions>(
-    builder.Configuration.GetSection("Storage"));
+builder.Services.AddGeoPortalStorage(builder.Configuration);
 
-builder.Services.AddScoped<
-    IFileStorageService,
-    LocalFileStorageService>();
-
-builder.Services.AddDbContext<GeoPortalDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddGeoPortalDatabase(
+    builder.Configuration.GetConnectionString("DefaultConnection"));
 
 var app = builder.Build();
+
+app.Use(ApiErrors.HandleAsync);
+app.UseStatusCodePages(async statusContext =>
+    await Results.Problem(statusCode: statusContext.HttpContext.Response.StatusCode)
+        .ExecuteAsync(statusContext.HttpContext));
 
 if (app.Environment.IsDevelopment())
 {
@@ -47,3 +59,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

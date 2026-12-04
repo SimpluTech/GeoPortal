@@ -20,6 +20,8 @@ public class GeoPortalDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.HasPostgresExtension("postgis");
+
         modelBuilder.Entity<Customer>()
             .HasMany(c => c.Projects)
             .WithOne(p => p.Customer)
