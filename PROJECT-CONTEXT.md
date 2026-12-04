@@ -2,9 +2,13 @@
 
 GeoPortal is a SimpluTech platform for GIS upload, validation and asynchronous processing. Its long-term aims include GIS and CAD conversion, coordinate reference system transformations, custom cutouts, spatial dataset management, CAD production, API-driven and commercial geospatial services, and potential multi-tenant SaaS.
 
+## Repository
+
+The public repository is [SimpluTech/GeoPortal](https://github.com/SimpluTech/GeoPortal). The owner completed the repository transfer and separation of GitHub access. Existing Git history is preserved and new commits use the configured SimpluTech identity. See the [Git workflow](docs/runbooks/git-workflow.md).
+
 ## Baseline and current state
 
-The accepted baseline is master at `064dfc6`. Historical milestones are v0.1 service layer, v0.2 file storage abstraction and v0.3 multipart upload pipeline. The local implementation tags cover v0.2 and v0.3. The v0.1 remote tag is a separate administrative matter.
+The accepted baseline is master at `064dfc6`. Historical milestones are v0.1 service layer, v0.2 file storage abstraction and v0.3 multipart upload pipeline. The local implementation tags cover v0.2 and v0.3. The owner verified the historical v0.1 bundle reference. Restoration remains an M0.5B task.
 
 The accepted baseline records successful Windows and WSL builds of all six projects, independently checked repository and LocalDB backups, and an uploaded file backup. The WSL review confirmed Ubuntu 24.04.5, x86-64, SDK 10.0.115, the Git baseline and existing restore artifacts. Windows verification and backup contents are supplied evidence. Preserve the existing Windows installation, database and backups.
 
@@ -26,4 +30,4 @@ The [database migration runbook](docs/runbooks/database-migration.md) documents 
 
 ## Milestones and review
 
-M0.0 and [M0.1](docs/milestones/M0.1-project-foundation.md) are complete. The owner independently verified the standard Linux build and approved the M0.1 local commit. [M0.2](docs/milestones/M0.2-postgis-migration.md) is complete and independently approved. [M0.3](docs/milestones/M0.3-storage-api.md) is complete and independently approved. [M0.4](docs/milestones/M0.4-automated-verification.md) is complete and independently approved. M0.5, Release Verification, is next and awaits separate authorisation. The [milestone register](docs/milestones/README.md) lists the remaining stages and future roadmap. Use narrowly scoped branches, milestone evidence, GitHub pull requests and independent review. Commit, push, merge and release only with authorisation.
+M0.0 and [M0.1](docs/milestones/M0.1-project-foundation.md) are complete. The owner independently verified the standard Linux build and approved the M0.1 local commit. [M0.2](docs/milestones/M0.2-postgis-migration.md) is complete and independently approved. [M0.3](docs/milestones/M0.3-storage-api.md) is complete and independently approved. [M0.4](docs/milestones/M0.4-automated-verification.md) is complete and independently approved. [M0.5A](docs/milestones/M0.5a-local-release-readiness.md) is complete and approved for a local commit. M0.5B awaits separate authorisation. The [milestone register](docs/milestones/README.md) lists the remaining stages and future roadmap. Use narrowly scoped branches, milestone evidence, GitHub pull requests and independent review. Commit, push, merge and release only with authorisation.

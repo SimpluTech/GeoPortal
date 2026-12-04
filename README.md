@@ -39,7 +39,7 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, is complete and independently approved. M0.5, Release Verification, awaits separate authorisation. The latest implemented feature milestone is v0.3, the upload pipeline.
+**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, is complete and independently approved. M0.5A local release readiness is complete and approved. The latest implemented feature milestone is v0.3, the upload pipeline.
 
 | Feature | Current state |
 |---|---|
@@ -225,7 +225,7 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5 release verification (next, awaiting authorisation).
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5A local release verification (complete). M0.5B awaits separate authorisation.
 
 | Version | Theme |
 |---|---|
@@ -256,6 +256,8 @@ Set the same absolute `Storage__UploadRootPath` for API and Worker. See the [sto
 Use the [automated verification runbook](docs/runbooks/automated-verification.md) to build and run the unit and isolated PostGIS test suites.
 
 ## Run API
+
+Start the database, configure `ConnectionStrings__DefaultConnection` and apply the migrations in the same shell before launching. [Database migration runbook](docs/runbooks/database-migration.md)
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project GeoPortal.Api --no-launch-profile -- --urls http://127.0.0.1:5090
@@ -291,7 +293,13 @@ dotnet run --project GeoPortal.Worker
 
 ---
 
+# Source availability and licensing
+
+GeoPortal source code is publicly visible in [SimpluTech/GeoPortal](https://github.com/SimpluTech/GeoPortal). First-party code remains under default copyright and carries no general open-source licence grant. Third-party components remain subject to their respective licences. Future licensing arrangements may be considered separately. [Third-party notices](THIRD-PARTY-NOTICES.md)
+
 # Releases
+
+The [v0.3.1 release notes](docs/publication/v0.3.1-draft.md) are a draft. See the [publication readiness assessment](docs/publication/publication-readiness.md) for approval and licensing decisions.
 
 | Version | Description |
 |-----------|-------------|
