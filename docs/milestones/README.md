@@ -1,6 +1,6 @@
 # Milestone register
 
-[v0.3.1 — Linux and PostgreSQL/PostGIS Foundation](v0.3.1-foundation.md) is the active release scope.
+[v0.3.1 — Linux and PostgreSQL/PostGIS Foundation](v0.3.1-foundation.md) is the released baseline. v0.3.2 is in development.
 
 | Stage | Scope | Status |
 |---|---|---|
@@ -10,7 +10,12 @@
 | [M0.3](M0.3-storage-api.md) | Storage and API hardening | Complete and independently approved |
 | [M0.4](M0.4-automated-verification.md) | Automated Testing and Development Tooling | Complete and independently approved |
 | [M0.5A](M0.5a-local-release-readiness.md) | Local Release Readiness | Complete and approved for a local commit |
-| M0.5B | Controlled publication and hosted verification | Awaiting separate authorisation |
+| M0.5B | Controlled publication and hosted verification | Complete |
+| M0.5C | Final merge and v0.3.1 release | Complete |
+| [M1.1](M1.1-architecture-review.md) | Architecture review | Accepted |
+| [M1.2](M1.2-architecture-cleanup-implementation.md) | Architecture cleanup | Accepted |
+| [M1.3A](M1.3a-local-release-readiness.md) | Local release readiness | v0.3.2 candidate verification |
+| M1.3B | Branch publication and hosted verification | Awaiting separate authorisation |
 
 ## Future roadmap
 

@@ -39,7 +39,7 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-**M0.1 — Project foundation and governance** is complete and independently approved. M0.2, the PostgreSQL/PostGIS database migration, is complete and independently approved. M0.3, storage and API hardening, is complete and independently approved. M0.4, Automated Testing and Development Tooling, is complete and independently approved. M0.5A local release readiness is complete and approved. The latest implemented feature milestone is v0.3, the upload pipeline.
+[v0.3.1](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1) is the latest published release. M1.1 and M1.2 are accepted. v0.3.2 is the local Architecture Cleanup candidate and is subject to [M1.3A release verification](docs/milestones/M1.3a-local-release-readiness.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
 
 | Feature | Current state |
 |---|---|
@@ -225,7 +225,7 @@ Adding it before the platform grows significantly reduces future rework.
 
 # Roadmap
 
-[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5A local release verification (complete). M0.5B awaits separate authorisation.
+[v0.3.1 foundation](docs/milestones/v0.3.1-foundation.md) progresses through M0.0 baseline review (complete), M0.1 governance (complete), M0.2 database migration (complete), M0.3 storage and API hardening (complete), M0.4 testing and tooling (complete), and M0.5A local release verification (complete). M0.5B and M0.5C completed controlled publication of v0.3.1.
 
 | Version | Theme |
 |---|---|
@@ -299,7 +299,7 @@ GeoPortal source code is publicly visible in [SimpluTech/GeoPortal](https://gith
 
 # Releases
 
-The [v0.3.1 release notes](docs/publication/v0.3.1-draft.md) are a draft. See the [publication readiness assessment](docs/publication/publication-readiness.md) for approval and licensing decisions.
+See the [published v0.3.1 release](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1) and the [v0.3.2 draft release notes](docs/publication/v0.3.2-draft.md). The [publication readiness assessment](docs/publication/publication-readiness.md) records the existing licensing decision.
 
 | Version | Description |
 |-----------|-------------|

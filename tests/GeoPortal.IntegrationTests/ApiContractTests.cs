@@ -48,6 +48,65 @@ public sealed class ApiContractTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Customer_create_and_reads_preserve_the_wire_contract_with_related_rows_present()
+    {
+        await using var host = await fixture.CreateApplicationAsync();
+        using var client = host.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/customers", new
+        {
+            name = " Synthetic Survey ",
+            email = "team@example.invalid",
+            updatedAt = DateTime.UnixEpoch,
+            licences = new[] { new { licenceKey = "SYNTHETIC-INJECTED" } }
+        });
+        var location = response.Headers.Location;
+        var created = await Read(response, HttpStatusCode.Created);
+        var id = Id(created);
+        Assert.Equal(new Uri(client.BaseAddress!, $"/api/customers/{id}"), location);
+        AssertCustomerShape(created, id);
+
+        var updated = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        await WithDatabase(host, async db =>
+        {
+            var customer = await db.Customers.SingleAsync();
+            Assert.Equal("Synthetic Survey", customer.Name);
+            Assert.Null(customer.UpdatedAt);
+            Assert.False(await db.Licences.AnyAsync());
+            customer.UpdatedAt = updated;
+            db.Projects.Add(new Project { CustomerId = customer.Id, Name = "Synthetic related project" });
+            db.Licences.Add(new Licence { CustomerId = customer.Id, LicenceKey = "SYNTHETIC-RELATED", ExpiryDate = updated });
+            return await db.SaveChangesAsync();
+        });
+
+        AssertCustomerShape(await Get(client, location!.AbsolutePath), id, updated);
+        var list = await Get(client, "/api/customers");
+        AssertCustomerShape(Assert.Single(list.EnumerateArray()), id, updated);
+        await Get(client, $"/api/customers/{Guid.NewGuid()}", HttpStatusCode.NotFound);
+        await Post(client, "/api/customers", new { name = new string('x', 201), email = "team@example.invalid" },
+            HttpStatusCode.BadRequest);
+        await Post(client, "/api/customers", new { name = "Synthetic", email = "invalid" },
+            HttpStatusCode.BadRequest);
+        Assert.Equal(1, await WithDatabase(host, db => db.Customers.CountAsync()));
+    }
+
+    private static void AssertCustomerShape(JsonElement body, Guid id, DateTime? updated = null)
+    {
+        Assert.Equal(["createdAt", "email", "id", "licences", "name", "projects", "updatedAt"],
+            body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(id, Id(body));
+        Assert.NotEqual(Guid.Empty, id);
+        Assert.Equal("Synthetic Survey", body.GetProperty("name").GetString());
+        Assert.Equal("team@example.invalid", body.GetProperty("email").GetString());
+        Assert.Equal(DateTimeKind.Utc, body.GetProperty("createdAt").GetDateTime().Kind);
+        if (updated is { } value)
+            Assert.Equal(value, body.GetProperty("updatedAt").GetDateTime());
+        else
+            Assert.Equal(JsonValueKind.Null, body.GetProperty("updatedAt").ValueKind);
+        Assert.Empty(body.GetProperty("projects").EnumerateArray());
+        Assert.Empty(body.GetProperty("licences").EnumerateArray());
+    }
+
+    [Fact]
     public async Task Multipart_upload_persists_relative_key_exact_content_and_metadata()
     {
         await using var host = await fixture.CreateApplicationAsync();
@@ -135,6 +194,18 @@ public sealed class ApiContractTests(DatabaseFixture fixture)
         Assert.Equal(fileId, persisted.GetProperty("uploadedFileId").GetGuid());
 
         var path = Path.Combine(host.StorageRoot, uploaded.GetProperty("filePath").GetString()!);
+        var movedRoot = host.StorageRoot + "-unavailable";
+        Directory.Move(host.StorageRoot, movedRoot);
+        try
+        {
+            await Post(client, "/api/conversion-jobs", new { uploadedFileId = fileId, targetFormat = "gpkg" },
+                HttpStatusCode.Conflict);
+        }
+        finally
+        {
+            Directory.Move(movedRoot, host.StorageRoot);
+        }
+
         await File.WriteAllBytesAsync(path, [1]);
         await Post(client, "/api/conversion-jobs", new { uploadedFileId = fileId, targetFormat = "gpkg" }, HttpStatusCode.Conflict);
         File.Delete(path);

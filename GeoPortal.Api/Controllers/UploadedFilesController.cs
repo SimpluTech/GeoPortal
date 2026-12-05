@@ -17,16 +17,16 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            var files = await _uploadedFileService.GetAllAsync();
+            var files = await _uploadedFileService.GetAllAsync(cancellationToken);
             return Ok(files);
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetById(Guid id)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var file = await _uploadedFileService.GetByIdAsync(id);
+            var file = await _uploadedFileService.GetByIdAsync(id, cancellationToken);
 
             if (file is null)
                 return NotFound();
@@ -35,9 +35,9 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpGet("project/{projectId:guid}")]
-        public async Task<IActionResult> GetByProjectId(Guid projectId)
+        public async Task<IActionResult> GetByProjectId(Guid projectId, CancellationToken cancellationToken)
         {
-            var files = await _uploadedFileService.GetByProjectIdAsync(projectId);
+            var files = await _uploadedFileService.GetByProjectIdAsync(projectId, cancellationToken);
 
             if (files is null)
                 return Problem(statusCode: 404, detail: "Project not found.");

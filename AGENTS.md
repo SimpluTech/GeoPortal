@@ -24,6 +24,8 @@ Run relevant builds and approved tests. Cover changed rules with unit tests and 
 
 Write documentation in plain British English. Update affected architecture, runbooks, milestone status, README and changelog where appropriate. Label current functionality, accepted target architecture and pending implementation distinctly. Document commands and verify links and examples.
 
+Update the [interactive knowledge base](docs/interactive/README.md) during future milestones when architecture, endpoints, entities or schema, execution flows, tests, accepted or superseded ADRs, milestone completion or published releases change. Keep source code and Markdown authoritative, preserve stable interactive IDs, and regenerate and validate the offline data to prevent drift.
+
 ## Review and definition of done
 
 Use the authorised branch, review the full diff and prepare milestone evidence for independent review. Follow the [Git workflow](docs/runbooks/git-workflow.md). GeoPortal uses the public SimpluTech/GeoPortal repository. Use the dedicated SimpluTech identity and authentication for authorised GitHub work. Do not commit, push, merge or release without authorisation.

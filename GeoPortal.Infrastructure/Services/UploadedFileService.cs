@@ -15,28 +15,28 @@ public sealed class UploadedFileService(
     UploadOptions uploadOptions,
     ILogger<UploadedFileService> logger) : IUploadedFileService
 {
-    public async Task<List<UploadedFileResponseDto>> GetAllAsync()
+    public async Task<List<UploadedFileResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var files = await context.UploadedFiles.AsNoTracking().Include(file => file.Project).ToListAsync();
+        var files = await context.UploadedFiles.AsNoTracking().Include(file => file.Project).ToListAsync(cancellationToken);
         return files.Select(file => ToResponse(file, file.Project!.Name)).ToList();
     }
 
-    public async Task<UploadedFileResponseDto?> GetByIdAsync(Guid id)
+    public async Task<UploadedFileResponseDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var file = await context.UploadedFiles.AsNoTracking().Include(file => file.Project)
-            .FirstOrDefaultAsync(file => file.Id == id);
+            .FirstOrDefaultAsync(file => file.Id == id, cancellationToken);
         return file is null ? null : ToResponse(file, file.Project!.Name);
     }
 
-    public async Task<List<UploadedFileResponseDto>?> GetByProjectIdAsync(Guid projectId)
+    public async Task<List<UploadedFileResponseDto>?> GetByProjectIdAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
         var name = await context.Projects.Where(project => project.Id == projectId)
-            .Select(project => project.Name).FirstOrDefaultAsync();
+            .Select(project => project.Name).FirstOrDefaultAsync(cancellationToken);
         if (name is null)
             return null;
 
         var files = await context.UploadedFiles.AsNoTracking().Where(file => file.ProjectId == projectId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         return files.Select(file => ToResponse(file, name)).ToList();
     }
 

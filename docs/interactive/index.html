@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GeoPortal | Project knowledge base</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="architecture.data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">G</span><span>GeoPortal<small>SimpluTech</small></span></a>
+    <nav id="navigation" aria-label="Knowledge base"></nav>
+    <label class="theme">Theme
+      <select id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <form id="search" role="search">
+        <label for="query">Search knowledge base</label>
+        <div class="search-row"><input id="query" type="search" placeholder="Projects, endpoints, ADRs…" required><button type="submit">Search</button></div>
+      </form>
+    </header>
+    <main id="content" tabindex="-1"></main>
+    <noscript><p>Enable JavaScript to use this offline knowledge base. The authoritative documentation is in <a href="../">docs/</a>.</p></noscript>
+  </div>
+</body>
+</html>

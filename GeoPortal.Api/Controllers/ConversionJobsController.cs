@@ -9,19 +9,19 @@ namespace GeoPortal.Api.Controllers;
 public class ConversionJobsController(IConversionJobService jobs) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await jobs.GetAllAsync());
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken) => Ok(await jobs.GetAllAsync(cancellationToken));
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var job = await jobs.GetByIdAsync(id);
+        var job = await jobs.GetByIdAsync(id, cancellationToken);
         return job is null ? NotFound() : Ok(job);
     }
 
     [HttpGet("uploaded-file/{uploadedFileId:guid}")]
-    public async Task<IActionResult> GetByUploadedFileId(Guid uploadedFileId)
+    public async Task<IActionResult> GetByUploadedFileId(Guid uploadedFileId, CancellationToken cancellationToken)
     {
-        var results = await jobs.GetByUploadedFileIdAsync(uploadedFileId);
+        var results = await jobs.GetByUploadedFileIdAsync(uploadedFileId, cancellationToken);
         return results is null ? Problem(statusCode: 404, detail: "Uploaded file not found.") : Ok(results);
     }
 

@@ -16,16 +16,16 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            var projects = await _projectService.GetAllAsync();
+            var projects = await _projectService.GetAllAsync(cancellationToken);
             return Ok(projects);
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetById(Guid id)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
         {
-            var project = await _projectService.GetByIdAsync(id);
+            var project = await _projectService.GetByIdAsync(id, cancellationToken);
 
             if (project is null)
                 return NotFound();
@@ -34,9 +34,9 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpGet("customer/{customerId:guid}")]
-        public async Task<IActionResult> GetByCustomerId(Guid customerId)
+        public async Task<IActionResult> GetByCustomerId(Guid customerId, CancellationToken cancellationToken)
         {
-            var projects = await _projectService.GetByCustomerIdAsync(customerId);
+            var projects = await _projectService.GetByCustomerIdAsync(customerId, cancellationToken);
 
             if (projects is null)
                 return Problem(statusCode: 404, detail: "Customer not found.");
@@ -45,12 +45,12 @@ namespace GeoPortal.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateProjectDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateProjectDto dto, CancellationToken cancellationToken)
         {
             if (dto.CustomerId == Guid.Empty)
                 return Problem(statusCode: 400, detail: "A customer identifier is required.");
 
-            var project = await _projectService.CreateAsync(dto);
+            var project = await _projectService.CreateAsync(dto, cancellationToken);
 
             if (project is null)
                 return Problem(statusCode: 404, detail: "Customer not found.");
