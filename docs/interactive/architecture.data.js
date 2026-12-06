@@ -1,18 +1,18 @@
 // Generated from architecture.json by sync-data.mjs.
 window.geoPortalKnowledge = {
   "meta": {
-    "release": "v0.3.1",
-    "current": "v0.3.2 · M1.3A candidate",
-    "updated": "2026-12-04",
+    "release": "v0.3.2",
+    "current": "v0.4 · M2.6A",
+    "updated": "2026-12-05",
     "repository": "https://github.com/SimpluTech/GeoPortal",
-    "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1",
-    "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47442693034",
-    "commit": "1675c5bfd2d7c184c2e2d135ffeacc3c5ad3b45d",
+    "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2",
+    "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47529328614",
+    "commit": "0323032aab9a376fd4abb8fec490303057e16cc3",
     "build": "Hosted master CI: eight projects, zero build warnings or errors; transitive audit passed.",
     "unit": 43,
-    "integration": 10,
+    "integration": 14,
     "limitations": [
-      "Worker only emits a heartbeat. Jobs remain Pending.",
+      "Default Worker emits a heartbeat. The isolated development manifest requires an explicit synthetic-data opt-in. GIS conversion and public downloads remain planned.",
       "Development endpoints lack authentication and must stay on loopback.",
       "PostGIS is installed; the model has no spatial columns or spatial processing.",
       "Storage and database commits require compensation or reconciliation on failure.",
@@ -44,7 +44,7 @@ window.geoPortalKnowledge = {
       "purpose": "Use-case contracts, DTOs and upload policy",
       "classes": "ICustomerService; IProjectService; IUploadedFileService; IConversionJobService; IFileStorageService; UploadOptions",
       "di": "Contracts are bound by hosts.",
-      "implemented": "Defines request and response shapes, including the customer compatibility DTO, cancellation-aware contracts and upload policy.",
+      "implemented": "Defines request and response shapes, including the customer compatibility DTO, cancellation-aware contracts and upload policy. Immutable Worker-facing claim contract.",
       "limitations": "Worker claim and execution contracts await separate design.",
       "planned": "Keep processing contracts scoped to approved v0.4 use cases.",
       "sources": [
@@ -52,7 +52,10 @@ window.geoPortalKnowledge = {
         "GeoPortal.Application/Interfaces/IFileStorageService.cs",
         "GeoPortal.Application/Options/StorageOptions.cs",
         "GeoPortal.Application/Interfaces/ICustomerService.cs",
-        "GeoPortal.Application/Dtos/Customers/CustomerResponseDto.cs"
+        "GeoPortal.Application/Dtos/Customers/CustomerResponseDto.cs",
+        "GeoPortal.Application/Interfaces/IConversionJobClaimer.cs",
+        "GeoPortal.Application/Dtos/ConversionJobs/ConversionJobClaim.cs",
+        "GeoPortal.Application/Interfaces/IConversionJobLifecycle.cs"
       ],
       "dependencies": [
         "domain"
@@ -62,11 +65,11 @@ window.geoPortalKnowledge = {
       "id": "infrastructure",
       "title": "GeoPortal.Infrastructure",
       "purpose": "EF Core persistence, use-case services and local storage",
-      "classes": "GeoPortalDbContext; CustomerService; ProjectService; UploadedFileService; ConversionJobService; LocalFileStorageService",
+      "classes": "GeoPortalDbContext; CustomerService; ProjectService; UploadedFileService; ConversionJobService; LocalFileStorageService; PostgresJobClaimer",
       "di": "Database and storage extension methods; API registers use-case services scoped.",
-      "implemented": "Cancellable queries and writes, explicit migration, managed relative keys and compensation.",
-      "limitations": "The job input probe returns a boolean. No job claim or lease exists.",
-      "planned": "Design safe input-open outcomes and job claiming for v0.4.",
+      "implemented": "Cancellable queries and writes, explicit migration, managed relative keys and compensation. Atomic claim persistence and lease metadata are implemented for isolated testing. Applies guarded renewal, retry, terminal transitions and expiry recovery. Opens managed input, places private JSON and atomically publishes a guarded result pointer.",
+      "limitations": "The input probe returns a boolean. The claim adapter is not registered by the Worker.",
+      "planned": "Real GIS conversion and public outputs remain outside M2.4.",
       "sources": [
         "GeoPortal.Infrastructure/GeoPortal.Infrastructure.csproj",
         "GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs",
@@ -76,7 +79,11 @@ window.geoPortalKnowledge = {
         "GeoPortal.Infrastructure/Services/UploadedFileService.cs",
         "GeoPortal.Infrastructure/Services/ProjectService.cs",
         "GeoPortal.Infrastructure/Services/ConversionJobService.cs",
-        "GeoPortal.Infrastructure/Services/CustomerService.cs"
+        "GeoPortal.Infrastructure/Services/CustomerService.cs",
+        "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
+        "GeoPortal.Infrastructure/Migrations/20261205144357_ConversionJobQueueClaims.cs",
+        "GeoPortal.Infrastructure/Storage/LocalManagedJobStorage.cs",
+        "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs"
       ],
       "dependencies": [
         "application",
@@ -108,15 +115,19 @@ window.geoPortalKnowledge = {
       "id": "worker",
       "title": "GeoPortal.Worker",
       "purpose": "Separate hosted process",
-      "classes": "Worker; IFileStorageService",
+      "classes": "Worker; IFileStorageService; QueueWorker (opt-in)",
       "di": "Registers shared storage and AddHostedService<Worker>.",
-      "implemented": "Heartbeat with host cancellation.",
-      "limitations": "No database claim or processing loop.",
-      "planned": "v0.4 job claiming and recovery subject to design approval.",
+      "implemented": "Default heartbeat and explicitly activated synthetic development manifest processing.",
+      "limitations": "Development opt-in and isolated database required. No GIS conversion or public download.",
+      "planned": "Compatibility walkthrough and operational release verification.",
       "sources": [
         "GeoPortal.Worker/GeoPortal.Worker.csproj",
         "GeoPortal.Worker/Program.cs",
-        "GeoPortal.Worker/Worker.cs"
+        "GeoPortal.Worker/Worker.cs",
+        "GeoPortal.Worker/QueueWorker.cs",
+        "docs/runbooks/worker-operations.md",
+        "GeoPortal.Worker/DevelopmentManifestActivation.cs",
+        "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs"
       ],
       "dependencies": [
         "application",
@@ -164,7 +175,7 @@ window.geoPortalKnowledge = {
       "purpose": "Real PostgreSQL/PostGIS and in-process HTTP",
       "classes": "DatabaseFixture; ApiContractTests; DatabaseIntegrationTests; UploadRecoveryTests",
       "di": "WebApplicationFactory overrides resolved database, storage and test services.",
-      "implemented": "Isolated database and storage, migration, customer wire compatibility, cancellation and failure injection.",
+      "implemented": "Isolated database and storage, migration, customer wire compatibility, cancellation and failure injection. Two Generic Hosts, test child termination and disposable database interruption also exercise the queue.",
       "limitations": "TestServer does not cover all Kestrel wire behaviour or real ambiguous commits.",
       "planned": "Preserve isolation; add targeted compatibility and cancellation coverage.",
       "sources": [
@@ -173,10 +184,13 @@ window.geoPortalKnowledge = {
         "tests/GeoPortal.IntegrationTests/ApiContractTests.cs",
         "tests/GeoPortal.IntegrationTests/DatabaseIntegrationTests.cs",
         "tests/GeoPortal.IntegrationTests/UploadRecoveryTests.cs",
-        "tests/GeoPortal.IntegrationTests/RequestCancellationTests.cs"
+        "tests/GeoPortal.IntegrationTests/RequestCancellationTests.cs",
+        "tests/GeoPortal.IntegrationTests/QueueWorkerTests.cs",
+        "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
       ],
       "dependencies": [
-        "api"
+        "api",
+        "worker"
       ]
     },
     {
@@ -227,10 +241,12 @@ window.geoPortalKnowledge = {
     {
       "id": "storage",
       "title": "Managed file storage",
-      "purpose": "Configurable absolute root, staged files and relative keys. The job input probe collapses missing, invalid and unavailable inputs into the same boolean result.",
+      "purpose": "Configurable absolute root, staged files and relative keys. The job input probe collapses missing, invalid and unavailable inputs into the same boolean result. Private attempt results are separate from uploaded inputs.",
       "sources": [
         "GeoPortal.Infrastructure/Storage/LocalFileStorageService.cs",
-        "GeoPortal.Infrastructure/Storage/StorageRegistration.cs"
+        "GeoPortal.Infrastructure/Storage/StorageRegistration.cs",
+        "GeoPortal.Infrastructure/Storage/LocalManagedJobStorage.cs",
+        "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs"
       ]
     },
     {
@@ -269,10 +285,15 @@ window.geoPortalKnowledge = {
     },
     {
       "id": "claim",
-      "title": "Future job claim",
-      "purpose": "Proposed PostgreSQL-backed claim, lease and recovery boundary.",
+      "title": "PostgreSQL job claim",
+      "purpose": "PostgreSQL claims and fenced lifecycle operations, including exact result pointer reconciliation.",
       "sources": [
-        "docs/milestones/M1.2-architecture-cleanup-plan.md"
+        "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
+        "GeoPortal.Application/Interfaces/IConversionJobClaimer.cs",
+        "GeoPortal.Application/Dtos/ConversionJobs/ConversionJobClaim.cs",
+        "docs/milestones/M2.2-queue-schema-and-atomic-claims.md",
+        "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+        "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
       ]
     },
     {
@@ -344,6 +365,10 @@ window.geoPortalKnowledge = {
         [
           "integration",
           "api"
+        ],
+        [
+          "integration",
+          "worker"
         ]
       ]
     },
@@ -444,12 +469,13 @@ window.geoPortalKnowledge = {
       "id": "persistence",
       "title": "Database persistence",
       "kind": "Runtime · current",
-      "description": "API calls scoped services, which access PostgreSQL through EF Core and Npgsql. Schema migration is explicit.",
+      "description": "API calls scoped services, which access PostgreSQL through EF Core and Npgsql. Schema migration is explicit. The isolated claim adapter uses an EF transaction with parameterised PostgreSQL SQL. The same isolated queue adapter supports renewal, retry and expiry sweeps.",
       "nodes": [
         "api",
         "services",
         "ef",
-        "postgres"
+        "postgres",
+        "claim"
       ],
       "edges": [
         [
@@ -463,6 +489,10 @@ window.geoPortalKnowledge = {
         [
           "ef",
           "postgres"
+        ],
+        [
+          "claim",
+          "ef"
         ]
       ]
     },
@@ -593,7 +623,7 @@ window.geoPortalKnowledge = {
       "id": "deployment",
       "title": "Future deployment architecture",
       "kind": "Conceptual · planned",
-      "description": "Accepted AWS Linux target with tentative component interactions; topology, public exposure and operational controls await design.",
+      "description": "Accepted AWS Linux target with tentative component interactions; topology, public exposure and operational controls await design. Worker activation and output publication are planned.",
       "nodes": [
         "target",
         "api",
@@ -968,7 +998,7 @@ window.geoPortalKnowledge = {
           "component": "infrastructure",
           "symbol": "InitialPostgreSql.Up",
           "input": "Configured PostgreSQL database; dotnet ef database update --project GeoPortal.Infrastructure --startup-project GeoPortal.Api",
-          "output": "PostGIS, five tables and foreign keys",
+          "output": "PostGIS, five tables and foreign keys, plus the additive queue columns, checks and indexes",
           "validation": "Run migration using documented EF command",
           "database": "Creates tables and records 20261203120825_InitialPostgreSql",
           "errors": "Migration failure halts setup",
@@ -985,7 +1015,7 @@ window.geoPortalKnowledge = {
           "database": "Reads schema and exercises real rows",
           "errors": "Failed assertion fails suite",
           "reference": "tests/GeoPortal.IntegrationTests/DatabaseIntegrationTests.cs",
-          "tests": "tests/GeoPortal.IntegrationTests/DatabaseIntegrationTests.cs"
+          "tests": "tests/GeoPortal.IntegrationTests/JobQueueMigrationTests.cs"
         }
       ]
     },
@@ -1042,7 +1072,7 @@ window.geoPortalKnowledge = {
           "component": "integration",
           "symbol": "ApiContractTests / UploadRecoveryTests",
           "input": "Synthetic requests",
-          "output": "10 baseline cases",
+          "output": "14 released baseline cases, plus development-branch regression cases",
           "validation": "Verify contract, rollback, retained file and recovery",
           "database": "Operate only on isolated DB; dispose test container and roots",
           "errors": "Test assertion fails suite",
@@ -1085,18 +1115,18 @@ window.geoPortalKnowledge = {
     {
       "id": "future-worker",
       "title": "Worker processing",
-      "status": "Planned · v0.4",
+      "status": "Planned · actual GIS processing",
       "steps": [
         {
           "title": "Claim a job",
           "component": "worker",
-          "symbol": "Proposed claim and lease",
+          "symbol": "Explicit development manifest activation is implemented. Real conversion is planned.",
           "input": "Pending job",
           "output": "Proposed exclusive lease",
           "validation": "Concurrency and lease rules await design",
           "database": "Proposed atomic PostgreSQL claim",
           "errors": "Recovery and retry policy pending",
-          "reference": "docs/milestones/M1.2-architecture-cleanup-plan.md",
+          "reference": "GeoPortal.Worker/QueueWorker.cs",
           "tests": "Proposed concurrent-claim integration test"
         },
         {
@@ -1110,6 +1140,363 @@ window.geoPortalKnowledge = {
           "errors": "Reconcile failed or interrupted output writes",
           "reference": "docs/milestones/M1.2-architecture-cleanup-plan.md",
           "tests": "Proposed restart and failure-injection tests"
+        }
+      ]
+    },
+    {
+      "id": "atomic-job-claim",
+      "title": "Atomic PostgreSQL job claim",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Select and claim",
+          "component": "claim",
+          "symbol": "PostgresJobClaimer.ClaimAsync",
+          "input": "Pending queue, attempt limit, lease duration",
+          "output": "One provisional claim",
+          "validation": "Order by effective due time, creation and ID",
+          "database": "Read Committed transaction with SKIP LOCKED then update",
+          "errors": "Empty queue gives no claim; pre-commit failure rolls back.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/JobClaimTests.cs"
+        },
+        {
+          "title": "Confirm ownership",
+          "component": "claim",
+          "symbol": "PostgresJobClaimer.ConfirmAsync",
+          "input": "Job ID and lease token",
+          "output": "Live committed claim or no executable work",
+          "validation": "Match Processing, token and unexpired lease",
+          "database": "Fresh database connection after transaction disposal",
+          "errors": "Reconcile lost acknowledgement before handing work to the explicitly registered processor.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/JobClaimTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "lease-renewal",
+      "title": "Lease renewal",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Confirm a live renewal",
+          "component": "claim",
+          "symbol": "PostgresJobLifecycle.RenewAsync",
+          "input": "Job and token",
+          "output": "Extended lease",
+          "validation": "Match token, Processing and live lease",
+          "database": "Read Committed row lock and database time",
+          "errors": "Cancel processor on rejected or unconfirmed ownership.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "retry-scheduling",
+      "title": "Retry scheduling",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Delay or exhaust an attempt",
+          "component": "claim",
+          "symbol": "PostgresJobLifecycle.RetryAsync",
+          "input": "Live ownership and safe failure code",
+          "output": "Pending with future eligibility or Failed",
+          "validation": "Check token, expiry and configured attempt limit",
+          "database": "Clear both lease fields and persist due time using database clock",
+          "errors": "Unconfirmed transitions are reconciled without blind repeats.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "expiry-recovery",
+      "title": "Expiry recovery",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Sweep one bounded batch",
+          "component": "claim",
+          "symbol": "PostgresJobLifecycle.RecoverAsync",
+          "input": "Expired Processing rows",
+          "output": "Pending or Failed",
+          "validation": "Skip locked rows and preserve null leases",
+          "database": "Recheck expiry after acquiring the row locks",
+          "errors": "Other sweepers can recover separate rows.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "lost-ownership",
+      "title": "Lost ownership",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Fence late processor results",
+          "component": "worker",
+          "symbol": "QueueWorker.MaintainLeaseAsync",
+          "input": "Rejected or unconfirmed renewal",
+          "output": "Cancellation requested and result discarded",
+          "validation": "Keep active slot until processor exits",
+          "database": "No completion or retry from lost owner",
+          "errors": "Future processing and outputs require separate fencing.",
+          "reference": "GeoPortal.Worker/QueueWorker.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/QueueWorkerTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "worker-shutdown",
+      "title": "Worker shutdown",
+      "status": "Implemented · isolated orchestration",
+      "steps": [
+        {
+          "title": "Stop and release when safe",
+          "component": "worker",
+          "symbol": "QueueWorker.StopAsync",
+          "input": "Host shutdown token",
+          "output": "Stop claims and request cancellation",
+          "validation": "Retry only after processor exit and before shutdown deadline",
+          "database": "Guard any retry by current token and live lease",
+          "errors": "An abrupt exit leaves the attempt for expiry recovery.",
+          "reference": "GeoPortal.Worker/QueueWorker.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/QueueWorkerTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "managed-input",
+      "title": "Managed input opening",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Managed input opening",
+          "component": "storage",
+          "symbol": "LocalManagedJobStorage.OpenAsync",
+          "input": "Live claim",
+          "output": "Opened validated stream",
+          "validation": "Verify key, filename, parent chain and opened length",
+          "database": "Join claimed job to uploaded file",
+          "errors": "Classify missing, denied and indeterminate input conservatively.",
+          "reference": "GeoPortal.Infrastructure/Storage/LocalManagedJobStorage.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "stream-hash",
+      "title": "Bounded streaming and hashing",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Bounded streaming and hashing",
+          "component": "storage",
+          "symbol": "DevelopmentManifestProcessor.ProcessAsync",
+          "input": "Opened managed stream",
+          "output": "Byte count and SHA-256",
+          "validation": "Enforce input maximum and expected bytes",
+          "database": "None",
+          "errors": "Cancel or reject changed input.",
+          "reference": "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "development-manifest",
+      "title": "Development manifest generation",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Development manifest generation",
+          "component": "storage",
+          "symbol": "DevelopmentManifestProcessor.ProcessAsync",
+          "input": "Validated formats and digest",
+          "output": "Small JSON with no private fields",
+          "validation": "Fixed JSON format and explicit placeholder",
+          "database": "None",
+          "errors": "No GIS or CAD conversion.",
+          "reference": "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "private-placement",
+      "title": "Private attempt output",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Private attempt output",
+          "component": "storage",
+          "symbol": "LocalManagedJobStorage.PlaceAsync",
+          "input": "Owned attempt and JSON",
+          "output": "Private relative immutable result key",
+          "validation": "Exclusive same-directory stage and non-overwrite promotion",
+          "database": "No pointer yet",
+          "errors": "Remove only owned incomplete staging.",
+          "reference": "GeoPortal.Infrastructure/Storage/LocalManagedJobStorage.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "fenced-publication",
+      "title": "Fenced result publication",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Fenced result publication",
+          "component": "claim",
+          "symbol": "PostgresJobLifecycle.CompleteAsync",
+          "input": "Current token and validated attempt reference",
+          "output": "Completed status and committed pointer",
+          "validation": "Check active lease with database time",
+          "database": "Atomic status and pointer update",
+          "errors": "Stale owners cannot publish.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "uncertain-completion",
+      "title": "Uncertain completion",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Uncertain completion",
+          "component": "claim",
+          "symbol": "PostgresJobLifecycle.ConfirmAsync",
+          "input": "Expected transition receipt",
+          "output": "Confirmed exact pointer or Unconfirmed",
+          "validation": "Read using separate logical connection",
+          "database": "Match status, pointer and remaining receipt fields",
+          "errors": "Retain bytes on ambiguous result.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "manifest-crash",
+      "title": "Crash after placement",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Crash after placement",
+          "component": "worker",
+          "symbol": "ManagedManifestTests.Killed_worker_leaves_private_orphan_and_only_the_recovered_owner_publishes",
+          "input": "Private file after abrupt exit",
+          "output": "Successor publishes a distinct pointer",
+          "validation": "Wait for expiry before recovery",
+          "database": "New attempt token fences the old Worker",
+          "errors": "Orphan remains private.",
+          "reference": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "manual-reconciliation",
+      "title": "Manual orphan reconciliation",
+      "status": "Implemented · development only",
+      "steps": [
+        {
+          "title": "Manual orphan reconciliation",
+          "component": "storage",
+          "symbol": "Worker operations reconciliation",
+          "input": "Exact job and attempt key",
+          "output": "Remove only proven inactive and unreferenced bytes",
+          "validation": "Process stopped and committed pointer differs",
+          "database": "Read authoritative row before action",
+          "errors": "Retain uncertain outputs.",
+          "reference": "docs/runbooks/worker-operations.md",
+          "tests": "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+        }
+      ]
+    },
+    {
+      "id": "manifest-debugger",
+      "title": "Debug the isolated manifest lifecycle",
+      "status": "Implemented",
+      "steps": [
+        {
+          "title": "Register a pending job",
+          "component": "api",
+          "symbol": "ConversionJobsController.Create",
+          "input": "Break at jobs.CreateAsync with the upload ID and requested format.",
+          "output": "201 and Location after saving a Pending job.",
+          "validation": "Managed upload and request validation.",
+          "database": "The service inserts Pending, attempt 0.",
+          "errors": "400, 404 and 409 remain available.",
+          "reference": "GeoPortal.Api/Controllers/ConversionJobsController.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+        },
+        {
+          "title": "Confirm the claim",
+          "component": "infrastructure",
+          "symbol": "PostgresJobClaimer.TryClaimAsync",
+          "input": "Break at the return after ConfirmAsync. Inspect claim and confirmed.",
+          "output": "A confirmed claim bearing an attempt, lease token and expiry.",
+          "validation": "Claim confirmation checks durable ownership.",
+          "database": "Processing and a live lease after commit.",
+          "errors": "No claim proceeds without confirmation.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+        },
+        {
+          "title": "Open and hash managed input",
+          "component": "infrastructure",
+          "symbol": "DevelopmentManifestProcessor.ProcessAsync",
+          "input": "Break at hash.AppendData, then outputs.PlaceAsync. Inspect read, total and manifest.",
+          "output": "Byte count, SHA-256 and a JSON manifest.",
+          "validation": "PostgreSQL checks the lease and Linux verifies a regular inode.",
+          "database": "Processing with no output pointer.",
+          "errors": "Missing input is permanent; an inaccessible root retries.",
+          "reference": "GeoPortal.Infrastructure/Storage/DevelopmentManifestProcessor.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+        },
+        {
+          "title": "Promote the private manifest",
+          "component": "infrastructure",
+          "symbol": "LocalManagedJobStorage.PlaceAsync",
+          "input": "Break at File.Move and then return output. Inspect partial, final and output.",
+          "output": "An attempt-owned private output reference.",
+          "validation": "Promotion cannot overwrite an existing file.",
+          "database": "Processing with no pointer until completion commits.",
+          "errors": "Errors surface as bounded storage failure codes.",
+          "reference": "GeoPortal.Infrastructure/Storage/LocalManagedJobStorage.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+        },
+        {
+          "title": "Publish through completion",
+          "component": "infrastructure",
+          "symbol": "PostgresJobLifecycle.ApplyAsync",
+          "input": "Break at commit and confirmation. Inspect owner, candidate and confirmed.",
+          "output": "A guarded transition result.",
+          "validation": "Requires the current live owner.",
+          "database": "Completed and exact pointer in one transaction; lease cleared.",
+          "errors": "Expired or stale owners cannot overwrite a winner.",
+          "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobLifecycle.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+        },
+        {
+          "title": "Read public status",
+          "component": "api",
+          "symbol": "ConversionJobsController.GetById",
+          "input": "Break after jobs.GetByIdAsync and inspect the public DTO.",
+          "output": "Completed 3 or Failed 4 with redacted internal details.",
+          "validation": "Private pointer and lease fields remain confidential.",
+          "database": "GET leaves the job unchanged.",
+          "errors": "404 for an unknown job.",
+          "reference": "GeoPortal.Api/Controllers/ConversionJobsController.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
         }
       ]
     }
@@ -1674,7 +2061,7 @@ window.geoPortalKnowledge = {
   ],
   "database": {
     "title": "PostgreSQL schema",
-    "description": "PostgreSQL 18 / PostGIS 3.7 development target. EF Core 10 uses Npgsql with NetTopologySuite configured. The initial migration registers PostGIS and creates five non-spatial tables. EF writes migration ID 20261203120825_InitialPostgreSql to __EFMigrationsHistory (verified product version 10.0.9). Each foreign key is indexed. Cascade deletion applies to database rows; stored bytes have a separate lifecycle.",
+    "description": "PostgreSQL 18 / PostGIS 3.7 development target. EF Core 10 uses Npgsql with NetTopologySuite configured. The initial migration registers PostGIS and creates five non-spatial tables. EF writes migration ID 20261203120825_InitialPostgreSql to __EFMigrationsHistory (verified product version 10.0.9). Each foreign key is indexed. Cascade deletion applies to database rows; stored bytes have a separate lifecycle. The M2.2 additive migration introduces queue metadata and partial indexes for due Pending and expired Processing jobs.",
     "sources": [
       "GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs",
       "GeoPortal.Infrastructure/Data/DatabaseRegistration.cs",
@@ -1682,7 +2069,9 @@ window.geoPortalKnowledge = {
       "tests/GeoPortal.IntegrationTests/DatabaseIntegrationTests.cs",
       "docs/runbooks/database-migration.md",
       "GeoPortal.Domain/Enums/UploadedFileStatus.cs",
-      "GeoPortal.Domain/Enums/ConversionJobStatus.cs"
+      "GeoPortal.Domain/Enums/ConversionJobStatus.cs",
+      "GeoPortal.Infrastructure/Migrations/20261205144357_ConversionJobQueueClaims.cs",
+      "tests/GeoPortal.IntegrationTests/JobQueueMigrationTests.cs"
     ],
     "entities": [
       {
@@ -1998,12 +2387,55 @@ window.geoPortalKnowledge = {
             "sql": "timestamp with time zone",
             "nullable": true,
             "key": ""
+          },
+          {
+            "name": "AttemptCount",
+            "type": "int",
+            "sql": "integer",
+            "nullable": false,
+            "key": ""
+          },
+          {
+            "name": "NextAttemptAt",
+            "type": "DateTime?",
+            "sql": "timestamp with time zone",
+            "nullable": true,
+            "key": ""
+          },
+          {
+            "name": "LeaseToken",
+            "type": "Guid?",
+            "sql": "uuid",
+            "nullable": true,
+            "key": ""
+          },
+          {
+            "name": "LeaseExpiresAt",
+            "type": "DateTime?",
+            "sql": "timestamp with time zone",
+            "nullable": true,
+            "key": ""
+          },
+          {
+            "name": "FinishedAt",
+            "type": "DateTime?",
+            "sql": "timestamp with time zone",
+            "nullable": true,
+            "key": ""
+          },
+          {
+            "name": "FailureCode",
+            "type": "string?",
+            "sql": "character varying(64)",
+            "nullable": true,
+            "key": ""
           }
         ],
         "sources": [
           "GeoPortal.Domain/Entities/ConversionJob.cs",
           "GeoPortal.Domain/Common/BaseEntity.cs",
-          "GeoPortal.Infrastructure/Migrations/20261203120825_InitialPostgreSql.cs"
+          "GeoPortal.Infrastructure/Migrations/20261203120825_InitialPostgreSql.cs",
+          "GeoPortal.Infrastructure/Migrations/20261205144357_ConversionJobQueueClaims.cs"
         ]
       }
     ],
@@ -2259,22 +2691,25 @@ window.geoPortalKnowledge = {
     {
       "id": "v0.3.2",
       "title": "Architecture cleanup",
-      "status": "In progress",
+      "status": "Completed",
       "objective": "Reduce risk before v0.4 processing",
-      "completed": "M1.1, the offline knowledge base and M1.2 accepted. M1.3A local readiness underway.",
-      "remaining": "M1.3A verification and separate publication approval.",
+      "completed": "M1.1, M1.2 and M1.3A–C completed. Published v0.3.2.",
+      "remaining": "Follow the v0.4 milestone gates.",
       "decisions": [
         "ADR-003",
         "ADR-011",
         "ADR-012"
       ],
       "acceptance": "Preserve API contracts and add targeted regression evidence",
-      "evidence": "M1.1 documentation on the released baseline",
+      "evidence": "Hosted master verification passed with 43 unit and 14 integration tests.",
       "sources": [
         "docs/milestones/M1.1-architecture-review.md",
         "docs/milestones/M1.3a-local-release-readiness.md",
         "docs/publication/v0.3.2-draft.md"
-      ]
+      ],
+      "commit": "0323032aab9a376fd4abb8fec490303057e16cc3",
+      "release": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2",
+      "pr": "https://github.com/SimpluTech/GeoPortal/pull/2"
     },
     {
       "id": "m1.1",
@@ -2314,10 +2749,10 @@ window.geoPortalKnowledge = {
     {
       "id": "m1.3a",
       "title": "Local release readiness",
-      "status": "In progress",
+      "status": "Completed",
       "objective": "Verify the committed v0.3.2 candidate locally.",
-      "completed": "Accepted M1.2 scope and draft release notes recorded.",
-      "remaining": "Review the local evidence before authorising M1.3B.",
+      "completed": "Isolated build, audit, migration, tests and browser checks accepted.",
+      "remaining": "Publication completed under M1.3C.",
       "decisions": [
         "ADR-011",
         "ADR-012"
@@ -2332,17 +2767,24 @@ window.geoPortalKnowledge = {
     {
       "id": "v0.4",
       "title": "Background job processing",
-      "status": "Planned",
-      "objective": "Design Worker claiming, recovery and output lifecycle",
-      "completed": "Roadmap entry recorded",
-      "remaining": "Separate scope and approval",
+      "status": "In progress",
+      "objective": "Provide isolated synthetic background processing with fenced private output.",
+      "completed": "M2.1 through M2.5 accepted. M2.6A local candidate approval is pending.",
+      "remaining": "Owner approval for local commits and separate publication authorisation.",
       "decisions": [
-        "ADR-008"
+        "ADR-008",
+        "ADR-016",
+        "ADR-017"
       ],
-      "acceptance": "Acceptance criteria to be defined when authorised",
-      "evidence": "No implementation verification recorded",
+      "acceptance": "Local build, test, audit, migration and compatibility verification.",
+      "evidence": "The M2.6A record reports fresh local verification; v0.4 is unpublished.",
       "sources": [
-        "docs/milestones/README.md"
+        "docs/milestones/M2-v0.4-implementation-plan.md",
+        "docs/milestones/M2.2-queue-schema-and-atomic-claims.md",
+        "docs/milestones/M2.3-lease-renewal-retries-and-recovery.md",
+        "docs/milestones/M2.4-managed-input-and-result-publication.md",
+        "docs/milestones/M2.6a-local-release-candidate.md",
+        "docs/publication/v0.4-draft.md"
       ]
     },
     {
@@ -2467,6 +2909,162 @@ window.geoPortalKnowledge = {
       "evidence": "No implementation verification recorded",
       "sources": [
         "docs/milestones/README.md"
+      ]
+    },
+    {
+      "id": "m1.3b",
+      "title": "Candidate branch and hosted CI",
+      "status": "Completed",
+      "objective": "Candidate branch and hosted CI",
+      "completed": "PR #2 opened and hosted verification passed.",
+      "remaining": "None",
+      "decisions": [
+        "ADR-012"
+      ],
+      "acceptance": "See milestone record.",
+      "evidence": "PR #2 opened and hosted verification passed.",
+      "sources": [
+        "docs/milestones/README.md"
+      ]
+    },
+    {
+      "id": "m1.3c",
+      "title": "v0.3.2 merge and release",
+      "status": "Completed",
+      "objective": "v0.3.2 merge and release",
+      "completed": "Merged PR #2 and published the prerelease after master CI.",
+      "remaining": "None",
+      "decisions": [
+        "ADR-012"
+      ],
+      "acceptance": "See milestone record.",
+      "evidence": "Merged PR #2 and published the prerelease after master CI.",
+      "sources": [
+        "docs/milestones/README.md"
+      ]
+    },
+    {
+      "id": "master-governance",
+      "title": "Master branch protection",
+      "status": "Completed",
+      "objective": "Master branch protection",
+      "completed": "Single classic rule verified using GitHub read-back.",
+      "remaining": "End-to-end enforcement from the first authorised v0.4 PR.",
+      "decisions": [
+        "ADR-012"
+      ],
+      "acceptance": "See milestone record.",
+      "evidence": "Single classic rule verified using GitHub read-back.",
+      "sources": [
+        "docs/runbooks/git-workflow.md"
+      ]
+    },
+    {
+      "id": "m2.1",
+      "title": "Background job processing architecture",
+      "status": "Completed",
+      "objective": "Background job processing architecture",
+      "completed": "Owner approved architecture and authorised M2.2.",
+      "remaining": "Later stages require separate authorisation.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "See milestone record.",
+      "evidence": "Owner approved architecture and authorised M2.2.",
+      "sources": [
+        "docs/milestones/M2.1-background-processing-architecture.md"
+      ]
+    },
+    {
+      "id": "m2.2",
+      "title": "Queue schema and atomic claims",
+      "status": "Completed",
+      "objective": "Queue schema and atomic claims",
+      "completed": "Schema and isolated claim adapter implemented.",
+      "remaining": "Owner accepted the schema and claim adapter.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "See milestone record.",
+      "evidence": "Standard build and audit passed, with 43 unit and 30 integration tests. Independent M2.2 review pending.",
+      "sources": [
+        "docs/milestones/M2.2-queue-schema-and-atomic-claims.md"
+      ]
+    },
+    {
+      "id": "m2.3",
+      "title": "Lease renewal, retries and recovery",
+      "status": "Completed",
+      "objective": "Validate scoped orchestration and the fenced job lifecycle.",
+      "completed": "Lease renewal, guarded transitions, bounded retries and expiry recovery implemented.",
+      "remaining": "Owner accepted the lease lifecycle and Worker orchestration.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Prove database interruption, crash and ownership behaviour in isolation.",
+      "evidence": "43 unit and 47 integration tests passed. Standard build, audit, pending-model check and offline Chromium passed.",
+      "sources": [
+        "docs/milestones/M2.3-lease-renewal-retries-and-recovery.md",
+        "docs/runbooks/worker-operations.md"
+      ]
+    },
+    {
+      "id": "m2.4",
+      "title": "Managed input and private result publication",
+      "status": "Complete",
+      "objective": "Verify a fenced development manifest without GIS conversion.",
+      "completed": "Managed input, private JSON placement and exact-pointer publication implemented.",
+      "remaining": "Accepted independently.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Demonstrate actual input, output and crash recovery in isolation.",
+      "evidence": "All 115 tests passed, with standard build, audit, isolated migration and offline Chromium.",
+      "sources": [
+        "docs/milestones/M2.4-managed-input-and-result-publication.md",
+        "docs/runbooks/worker-operations.md",
+        "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
+      ]
+    },
+    {
+      "id": "m2.5",
+      "title": "End-to-end verification and debugger walkthrough",
+      "status": "Complete",
+      "objective": "Verify the released API contract through the isolated manifest Worker.",
+      "completed": "Automated API and Worker compatibility verified. Owner observed registration, claim, lease recovery and private manifest completion on 6 December 2026.",
+      "remaining": "Accepted by the owner on 6 December 2026.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Trace registration, claim, processing, publication and readback with synthetic data.",
+      "evidence": "Integration tests exercise the actual manifest Worker and the released HTTP contract.",
+      "sources": [
+        "docs/milestones/M2.5-end-to-end-verification-and-debugging.md",
+        "docs/runbooks/background-processing-debugger-walkthrough.md",
+        "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
+      ]
+    },
+    {
+      "id": "m2.6a",
+      "title": "v0.4 local release candidate",
+      "status": "In progress",
+      "objective": "Verify the candidate for owner approval before local commits.",
+      "completed": "Release draft and fresh isolated release verification prepared.",
+      "remaining": "Owner approval for local commits and separate publication authorisation.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Build, tests, audit, coverage, migration, compatibility and offline knowledge base verified.",
+      "evidence": "See release verification record for exact results and scope.",
+      "sources": [
+        "docs/milestones/M2.6a-local-release-candidate.md",
+        "docs/publication/v0.4-draft.md"
       ]
     }
   ],
@@ -2693,12 +3291,60 @@ window.geoPortalKnowledge = {
       "sources": [
         "docs/decisions/ADR-015-gdal-integration.md"
       ]
+    },
+    {
+      "id": "ADR-016",
+      "title": "PostgreSQL job claims, leases and recovery",
+      "status": "Accepted",
+      "context": "The API registers Pending jobs. Concurrent Workers need to acquire ownership without holding database transactions during file processing. A stopped or disconnected Worker can leave an incomplete attempt.",
+      "decision": "Claim one due Pending job in a short PostgreSQL Read Committed transaction using a row lock with `FOR UPDATE SKIP LOCKED`. Record a unique claim token, an attempt count and a lease deadline from database time. Require committed and live ownership before work begins. Fence renewal, retry, completion and failure with the current token and live lease. Recover expired claims with bounded retries and classify permanent failures separately. Keep enum values 1–4. Use an additive migration and audit the backlog before activation.",
+      "consequences": "Queue ordering is approximate under contention. Processing attempts can overlap after lease expiry, so the claim token must fence durable effects. Database leases allow at-least-once attempts and do not prevent duplicate registrations. Recovery must preserve terminal results. PostgreSQL-specific queries and migration behaviour need real database coverage.",
+      "components": [
+        "claim",
+        "postgres",
+        "worker"
+      ],
+      "sources": [
+        "docs/decisions/ADR-016-postgresql-job-claims.md"
+      ]
+    },
+    {
+      "id": "ADR-017",
+      "title": "Private attempt outputs and fenced publication",
+      "status": "Accepted",
+      "context": "PostgreSQL and local storage commit independently. A crash or stale Worker can leave bytes after ownership changes, and a lost commit acknowledgement can obscure whether the database refers to those bytes.",
+      "decision": "Create private, exclusive staging and output paths scoped to the job ID and claim token. Promote on the same filesystem without overwrite, then publish a single relative result pointer through a guarded database transition. Reconcile ambiguous commit outcomes before cleanup. Revalidate input at the managed file-open boundary. Classify missing, inaccessible and indeterminate input using only available evidence. Keep physical paths and raw errors out of API responses.",
+      "consequences": "Crashes can leave orphan bytes. Keep ambiguous output until reconciliation establishes ownership and references. Local filesystem trust and durability assumptions must be documented and tested. Start with operator-supervised reconciliation and add automatic cleanup only after a separate safety review.",
+      "components": [
+        "storage",
+        "worker",
+        "claim"
+      ],
+      "sources": [
+        "docs/decisions/ADR-017-private-attempt-outputs.md"
+      ]
     }
   ],
   "verification": {
     "title": "Testing and CI",
-    "description": "The released master commit passed hosted CI. M1.2 review evidence is from local verification and is recorded separately from the released baseline.",
+    "description": "Published v0.3.2 passed hosted master CI. Development-branch verification is recorded separately.",
     "topics": [
+      [
+        "Protected master",
+        "Pull requests require the GitHub Actions verify check from app ID 15368 and an up-to-date branch. Zero mandatory approving reviews. Administrator enforcement applies. Bypass, force pushes and deletion are disabled."
+      ],
+      [
+        "M2.2 local evidence",
+        "43 unit and 30 PostgreSQL/PostGIS integration tests passed with zero failures or skips. Fresh migration, released-schema upgrade, isolated rollback, queue plans, concurrent ownership and commit reconciliation were verified. The dashboard counts refer to released v0.3.2."
+      ],
+      [
+        "M2.3 local evidence",
+        "43 unit and 47 integration tests passed. Isolated tests covered renewal, retries, two Workers, forced process termination, and database pause and restart. Released dashboard counts still refer to v0.3.2."
+      ],
+      [
+        "M2.4 local evidence",
+        "50 unit and 65 integration tests passed. Synthetic manifest digest, exact-pointer reconciliation, crash recovery and private orphan cleanup were verified. Published baseline counts are unchanged."
+      ],
       [
         "M1.2 independent-review candidate",
         "Local standard build: eight projects, zero warnings and errors. Unit: 43 passed. Isolated PostgreSQL/PostGIS integration: 14 passed. Zero failures and skips. Enforced transitive audit passed. The isolated migration test found no pending EF Core model changes. The dashboard counts remain the hosted v0.3.1 baseline."
@@ -2709,7 +3355,7 @@ window.geoPortalKnowledge = {
       ],
       [
         "Integration tests",
-        "10 baseline tests. WebApplicationFactory uses real PostgreSQL/PostGIS via Testcontainers, an ephemeral port, synthetic records, a migrated database per case and a temporary storage root. Integration tests dispose roots and the container."
+        "14 released baseline tests. WebApplicationFactory uses real PostgreSQL/PostGIS via Testcontainers, an ephemeral port, synthetic records, a migrated database per case and a temporary storage root. Integration tests dispose roots and the container."
       ],
       [
         "Build and tests",
@@ -2742,7 +3388,17 @@ window.geoPortalKnowledge = {
       "docs/runbooks/security-audit.md",
       "docs/publication/publication-readiness.md",
       "tests/GeoPortal.IntegrationTests/RequestCancellationTests.cs",
-      "docs/milestones/M1.2-architecture-cleanup-implementation.md"
+      "docs/milestones/M1.2-architecture-cleanup-implementation.md",
+      "docs/runbooks/git-workflow.md",
+      "tests/GeoPortal.IntegrationTests/JobClaimTests.cs",
+      "tests/GeoPortal.IntegrationTests/JobQueueMigrationTests.cs",
+      "docs/milestones/M2.2-queue-schema-and-atomic-claims.md",
+      "tests/GeoPortal.IntegrationTests/QueueWorkerTests.cs",
+      "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs",
+      "docs/runbooks/worker-operations.md",
+      "docs/milestones/M2.3-lease-renewal-retries-and-recovery.md",
+      "docs/milestones/M2.4-managed-input-and-result-publication.md",
+      "tests/GeoPortal.IntegrationTests/ManagedManifestTests.cs"
     ]
   },
   "learning": [
@@ -2996,11 +3652,12 @@ window.geoPortalKnowledge = {
     {
       "id": "debug-worker",
       "title": "Worker walkthrough",
-      "status": "Planned · v0.4",
-      "detail": "Current entry point is Worker.ExecuteAsync for heartbeat only. Once authorised and implemented, break at atomic claim, lease renewal, storage read, output commit and guarded finalisation. Design failure injection for restart and concurrent claims. Manual walkthrough deferred.",
+      "status": "Implemented · scoped manual verification complete",
+      "detail": "Start the isolated API, seed a Pending job and step through the Worker claim, managed read, private manifest and fenced completion. Inspect the synthetic database and try a second Worker.",
       "sources": [
-        "GeoPortal.Worker/Worker.cs",
-        "docs/milestones/M1.2-architecture-cleanup-plan.md"
+        "docs/runbooks/background-processing-debugger-walkthrough.md",
+        "GeoPortal.Worker/QueueWorker.cs",
+        "docs/milestones/M2.5-end-to-end-verification-and-debugging.md"
       ]
     }
   ],
@@ -3017,6 +3674,15 @@ window.geoPortalKnowledge = {
     "docs/milestones/M1.2-architecture-cleanup-plan.md",
     "docs/milestones/M1.2-architecture-cleanup-implementation.md",
     "docs/milestones/M1.3a-local-release-readiness.md",
-    "docs/publication/v0.3.2-draft.md"
+    "docs/publication/v0.3.2-draft.md",
+    "docs/milestones/M2.1-background-processing-architecture.md",
+    "docs/milestones/M2-v0.4-implementation-plan.md",
+    "docs/milestones/M2.2-queue-schema-and-atomic-claims.md",
+    "docs/milestones/M2.3-lease-renewal-retries-and-recovery.md",
+    "docs/milestones/M2.4-managed-input-and-result-publication.md",
+    "docs/milestones/M2.5-end-to-end-verification-and-debugging.md",
+    "docs/runbooks/background-processing-debugger-walkthrough.md",
+    "docs/milestones/M2.6a-local-release-candidate.md",
+    "docs/publication/v0.4-draft.md"
   ]
 };

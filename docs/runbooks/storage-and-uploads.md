@@ -33,3 +33,12 @@ curl --fail-with-body -sS \
 ```
 
 Compare the returned byte count and SHA-256 of the source and the stored file under the configured root. Use a small temporary `Uploads__MaxFileBytes` to check HTTP 413. Keep the configured storage and any test fixtures out of Git and review archives.
+
+
+## Managed Worker input and private results
+
+The opt-in development Worker uses the upload metadata joined to its live claim and opens the validated managed path once. Root or directory problems, permission denial and ambiguous I/O are retryable. A missing leaf is treated as permanent only with an available parent chain under the trusted-local-filesystem assumption. This does not detect every mount outage or defend against hostile local path replacement. Legacy paths, invalid keys and size violations are permanent.
+
+The processor hashes bounded input bytes and writes one private JSON manifest under `results/v1/{job-id:N}/{lease-token:N}/result.json`. It writes an exclusive stage beside the destination, flushes and closes, then promotes without overwrite. PostgreSQL status and pointer commit together. The API does not serve these files. Filesystem visibility at promotion does not establish power-loss durability. Use the [manual reconciliation procedure](worker-operations.md#manual-orphan-reconciliation) for retained outputs.
+
+On WSL Linux, managed input processing pins the final entry and checks the inode type before opening it for I/O. This rejects named pipes, sockets, devices, directories and links under the trusted-parent-directory assumption. It relies on Linux `statx` and `/proc/self/fd`. See the [isolated inspection walkthrough](background-processing-debugger-walkthrough.md).

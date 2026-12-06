@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- v0.4 candidate adds atomic PostgreSQL claims, database-timed leases, bounded retries and fenced private result publication for an opt-in synthetic development manifest. The released HTTP contract is preserved. The additive migration must be applied explicitly. See the [proposed release notes](docs/publication/v0.4-draft.md).
+
+- M2.5 verifies the isolated development manifest through the released API contract and documents the debugger workflow. The owner observed expired lease recovery and verified the private manifest against the synthetic fixture. The owner accepted M2.5 on 6 December 2026.
+
 - v0.3.2 M1.2 moves customer persistence behind a service and preserves the existing HTTP response shape. Request cancellation now reaches active service and EF operations. Adds focused regression tests and updates the offline architecture knowledge base.
 
 ## v0.3.1 — Linux and PostgreSQL/PostGIS Foundation
