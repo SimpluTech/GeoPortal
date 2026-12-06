@@ -110,7 +110,7 @@ public sealed class LocalFileStorageService(
         ? Path.Combine(_root, key.Replace('/', Path.DirectorySeparatorChar))
         : null;
 
-    private static void CheckDirectory(string path, bool create)
+    internal static void CheckDirectory(string path, bool create)
     {
         var parent = Path.GetDirectoryName(path);
         if (parent is not null)

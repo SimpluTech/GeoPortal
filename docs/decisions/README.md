@@ -1,6 +1,6 @@
 # Architecture decision register
 
-The project owner accepted these 15 decisions on 3 December 2026. Implementation status is tracked separately in each record. Changes to accepted decisions require owner approval.
+The project owner accepted ADR-001 through ADR-015 on 3 December 2026 and ADR-016 and ADR-017 on 5 December 2026. Implementation status is tracked separately in each record. Changes to accepted decisions require owner approval.
 
 - [ADR-001 — WSL2 Ubuntu development environment](ADR-001-development-environment.md)
 - [ADR-002 — .NET 10 application framework](ADR-002-application-framework.md)
@@ -17,3 +17,5 @@ The project owner accepted these 15 decisions on 3 December 2026. Implementation
 - [ADR-013 — Environment variables and local secrets](ADR-013-secure-configuration.md)
 - [ADR-014 — Future AWS Linux deployment](ADR-014-aws-linux-deployment.md)
 - [ADR-015 — Future GDAL integration](ADR-015-gdal-integration.md)
+- [ADR-016 — PostgreSQL job claims, leases and recovery](ADR-016-postgresql-job-claims.md)
+- [ADR-017 — Private attempt outputs and fenced publication](ADR-017-private-attempt-outputs.md)

@@ -28,7 +28,7 @@ Update the [interactive knowledge base](docs/interactive/README.md) during futur
 
 ## Review and definition of done
 
-Use the authorised branch, review the full diff and prepare milestone evidence for independent review. Follow the [Git workflow](docs/runbooks/git-workflow.md). GeoPortal uses the public SimpluTech/GeoPortal repository. Use the dedicated SimpluTech identity and authentication for authorised GitHub work. Do not commit, push, merge or release without authorisation.
+Use the authorised branch, review the full diff and prepare milestone evidence for independent review. Follow the [Git workflow](docs/runbooks/git-workflow.md). GeoPortal uses the public SimpluTech/GeoPortal repository. Use the dedicated SimpluTech identity and authentication for authorised GitHub work. Do not commit, push, merge or release without authorisation. Use an approved feature branch and pull request into protected master. The PR must be up to date and pass the GitHub Actions `verify` check from app ID 15368. GitHub requires zero approving reviews. Owner approval still applies. Administrator enforcement is enabled and bypass, force pushes and deletion are disabled.
 
 A milestone is ready for review when its acceptance criteria have been checked, existing functionality is preserved within approved changes, builds and tests have recorded results, security effects are reviewed, docs match implementation, and the worktree contains only expected changes and ignored local artefacts.
 

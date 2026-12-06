@@ -22,6 +22,21 @@ public class GeoPortalDbContext : DbContext
 
         modelBuilder.HasPostgresExtension("postgis");
 
+        modelBuilder.Entity<ConversionJob>(job =>
+        {
+            job.Property(value => value.AttemptCount).HasDefaultValue(0);
+            job.Property(value => value.FailureCode).HasMaxLength(64);
+            job.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ConversionJobs_AttemptCount",
+                    """ "AttemptCount" >= 0 """);
+                table.HasCheckConstraint("CK_ConversionJobs_LeasePair",
+                    """("LeaseToken" IS NULL) = ("LeaseExpiresAt" IS NULL)""");
+                table.HasCheckConstraint("CK_ConversionJobs_FailureCode",
+                    """ "FailureCode" ~ '^[a-z][a-z0-9_]{0,63}$' """);
+            });
+        });
+
         modelBuilder.Entity<Customer>()
             .HasMany(c => c.Projects)
             .WithOne(p => p.Customer)

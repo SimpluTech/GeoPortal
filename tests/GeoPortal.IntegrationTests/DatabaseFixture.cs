@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using GeoPortal.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -25,14 +27,25 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public string Password { get; } = Guid.NewGuid().ToString("N");
 
-    public DatabaseFixture()
+    public DatabaseFixture() : this(stablePort: false) { }
+
+    internal DatabaseFixture(bool stablePort)
     {
-        _container = new PostgreSqlBuilder(Image)
+        var builder = new PostgreSqlBuilder(Image)
             .WithDatabase("geoportal_test_admin")
             .WithUsername("geoportal_test")
             .WithPassword(Password)
-            .WithLabel("org.simplutech.geoportal.test", "postgis")
-            .Build();
+            .WithLabel("org.simplutech.geoportal.test", "postgis");
+        if (stablePort)
+        {
+            // Reserve a test port dynamically, then pin that mapping through stop/start.
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            Assert.NotEqual(5435, port);
+            builder = builder.WithPortBinding(port, 5432);
+        }
+        _container = builder.Build();
     }
 
     public async Task InitializeAsync()
@@ -55,7 +68,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         }
     }
 
-    public async Task<TestApplication> CreateApplicationAsync(IInterceptor? interceptor = null)
+    public async Task<string> CreateDatabaseAsync(string? targetMigration = null)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var name = $"geoportal_test_{Guid.NewGuid():N}";
@@ -67,12 +80,19 @@ public sealed class DatabaseFixture : IAsyncLifetime
         }
 
         var settings = ConnectionFor(name);
-        await using (var context = new GeoPortalDbContext(new DbContextOptionsBuilder<GeoPortalDbContext>()
-            .UseNpgsql(settings, options => options.UseNetTopologySuite()).Options))
-        {
+        await using var context = new GeoPortalDbContext(new DbContextOptionsBuilder<GeoPortalDbContext>()
+            .UseNpgsql(settings, options => options.UseNetTopologySuite()).Options);
+        if (targetMigration is null)
             await context.Database.MigrateAsync(deadline.Token);
-        }
+        else
+            await context.Database.MigrateAsync(targetMigration, deadline.Token);
 
+        return settings;
+    }
+
+    public async Task<TestApplication> CreateApplicationAsync(IInterceptor? interceptor = null)
+    {
+        var settings = await CreateDatabaseAsync();
         var application = new TestApplication(settings, interceptor);
         try
         {
@@ -100,7 +120,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
         {
             Database = database,
             Timeout = 3,
-            CommandTimeout = 5
+            CommandTimeout = 5,
+            // Each case uses a different database and pool on the same disposable server.
+            ConnectionIdleLifetime = 5,
+            ConnectionPruningInterval = 1
         };
         Assert.NotEqual(5435, connection.Port);
         Assert.StartsWith("geoportal_test_", connection.Database);
@@ -117,6 +140,14 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await _container.UnpauseAsync(deadline.Token);
+    }
+
+    public async Task RestartAsync(CancellationToken cancellationToken)
+    {
+        var port = _container.GetMappedPublicPort(5432);
+        await _container.StopAsync(cancellationToken);
+        await _container.StartAsync(cancellationToken);
+        Assert.Equal(port, _container.GetMappedPublicPort(5432));
     }
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(45));

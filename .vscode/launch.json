@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "M2.5 isolated API",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/GeoPortal.Api/bin/Debug/net10.0/GeoPortal.Api.dll",
+      "cwd": "${workspaceFolder}/GeoPortal.Api",
+      "envFile": "${workspaceFolder}/.review/m2.5-demo/env",
+      "preLaunchTask": "M2.5 build and check isolated environment",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "M2.5 isolated manifest Worker",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/GeoPortal.Worker/bin/Debug/net10.0/GeoPortal.Worker.dll",
+      "cwd": "${workspaceFolder}/GeoPortal.Worker",
+      "envFile": "${workspaceFolder}/.review/m2.5-demo/env",
+      "preLaunchTask": "M2.5 build and check isolated environment",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "M2.5 second Worker (short lease)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/GeoPortal.Worker/bin/Debug/net10.0/GeoPortal.Worker.dll",
+      "cwd": "${workspaceFolder}/GeoPortal.Worker",
+      "envFile": "${workspaceFolder}/.review/m2.5-demo/env",
+      "env": {
+        "JobClaims__LeaseSeconds": "12",
+        "JobClaims__RenewalMilliseconds": "1000",
+        "JobClaims__OperationTimeoutMilliseconds": "2000"
+      },
+      "preLaunchTask": "M2.5 build and check isolated environment",
+      "console": "integratedTerminal"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "M2.5 isolated API and Worker",
+      "configurations": ["M2.5 isolated API", "M2.5 isolated manifest Worker"],
+      "stopAll": true
+    }
+  ]
+}

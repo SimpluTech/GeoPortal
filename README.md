@@ -39,14 +39,14 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-[v0.3.1](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1) is the latest published release. M1.1 and M1.2 are accepted. v0.3.2 is the local Architecture Cleanup candidate and is subject to [M1.3A release verification](docs/milestones/M1.3a-local-release-readiness.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
+[v0.3.2](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2) is the latest published prerelease. v0.4 is a [local background-processing candidate](docs/milestones/M2.6a-local-release-candidate.md) awaiting owner approval for local commits. See the [proposed v0.4 release notes](docs/publication/v0.4-draft.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
 
 | Feature | Current state |
 |---|---|
 | API | Create and read customers, projects, file metadata and conversion jobs. New jobs require a managed physical upload and start Pending. The public status route returns 410. |
 | Persistence | EF Core with Npgsql and local file storage. |
 | Uploads | Multipart upload validates input, writes physical bytes and persists metadata. The legacy JSON creation route returns 410. |
-| Worker | Hosted heartbeat. Conversion execution is planned for v0.4. |
+| Worker | Heartbeat by default. Explicit synthetic development activation enables PostgreSQL claims, lease recovery and private JSON manifest publication. GIS and CAD conversion are future work. |
 | Web | Blazor template pages without GeoPortal API integration. |
 | API documentation | Development OpenAPI and Swagger UI. |
 | Spatial database | PostgreSQL/PostGIS foundation with NetTopologySuite provider support. Spatial business entities are future work. |
@@ -57,7 +57,9 @@ The API lacks authentication and customer ownership checks. Keep development ser
 
 # Architecture
 
-Domain defines the core model. Application defines service contracts and DTOs. Infrastructure implements EF Core persistence and local storage. API wires these dependencies, with customer routes using EF directly and job routes using the job service. Worker starts its hosted heartbeat and Web serves its own template pages.
+Domain defines the core model. Application defines service contracts and DTOs. Infrastructure implements EF Core persistence and local storage. API wires scoped customer, project, upload and job services. Worker runs its hosted heartbeat or the explicitly activated synthetic manifest queue. Web serves its own template pages.
+
+The [Worker operations runbook](docs/runbooks/worker-operations.md) describes activation, recovery and cleanup.
 
 See the [current and target architecture](docs/architecture/overview.md), [approved ADRs](docs/decisions/README.md) and [development runbooks](docs/runbooks/README.md).
 
@@ -299,7 +301,7 @@ GeoPortal source code is publicly visible in [SimpluTech/GeoPortal](https://gith
 
 # Releases
 
-See the [published v0.3.1 release](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.1) and the [v0.3.2 draft release notes](docs/publication/v0.3.2-draft.md). The [publication readiness assessment](docs/publication/publication-readiness.md) records the existing licensing decision.
+See the [published v0.3.2 prerelease](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2) and the [proposed v0.4 prerelease notes](docs/publication/v0.4-draft.md). The [publication readiness assessment](docs/publication/publication-readiness.md) records the existing licensing decision.
 
 | Version | Description |
 |-----------|-------------|
