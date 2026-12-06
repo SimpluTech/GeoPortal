@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <StartupObject>GeoPortal.IntegrationTests.WorkerChild</StartupObject>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
@@ -15,6 +18,7 @@
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.11.0" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <ProjectReference Include="../../GeoPortal.Api/GeoPortal.Api.csproj" />
+    <ProjectReference Include="../../GeoPortal.Worker/GeoPortal.Worker.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

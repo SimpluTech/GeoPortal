@@ -29,11 +29,32 @@ namespace GeoPortal.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("OutputFilePath")
                         .HasColumnType("text");
@@ -59,7 +80,14 @@ namespace GeoPortal.Infrastructure.Migrations
 
                     b.HasIndex("UploadedFileId");
 
-                    b.ToTable("ConversionJobs");
+                    b.ToTable("ConversionJobs", t =>
+                        {
+                            t.HasCheckConstraint("CK_ConversionJobs_AttemptCount", " \"AttemptCount\" >= 0 ");
+
+                            t.HasCheckConstraint("CK_ConversionJobs_FailureCode", " \"FailureCode\" ~ '^[a-z][a-z0-9_]{0,63}$' ");
+
+                            t.HasCheckConstraint("CK_ConversionJobs_LeasePair", "(\"LeaseToken\" IS NULL) = (\"LeaseExpiresAt\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("GeoPortal.Domain.Entities.Customer", b =>

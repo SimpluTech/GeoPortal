@@ -15,6 +15,18 @@ public class ConversionJob : BaseEntity
 
     public string? ErrorMessage { get; set; }
 
+    public int AttemptCount { get; set; }
+
+    public DateTime? NextAttemptAt { get; set; }
+
+    public Guid? LeaseToken { get; set; }
+
+    public DateTime? LeaseExpiresAt { get; set; }
+
+    public DateTime? FinishedAt { get; set; }
+
+    public string? FailureCode { get; set; }
+
     public Guid UploadedFileId { get; set; }
 
     public UploadedFile? UploadedFile { get; set; }

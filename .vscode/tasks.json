@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "M2.5 build and check isolated environment",
+      "type": "process",
+      "command": "bash",
+      "args": ["scripts/m2.5-demo.sh", "build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
