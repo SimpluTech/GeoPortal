@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+@inject IWebHostEnvironment Environment
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -16,8 +17,12 @@
 
 <body>
     <Routes />
-    <ReconnectModal />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @if (Environment.IsDevelopment())
+    {
+        <ReconnectModal />
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+    }
+    <script type="module" src="@Assets["check-geojson.js"]"></script>
 </body>
 
 </html>
