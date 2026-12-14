@@ -39,7 +39,7 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-[v0.3.2](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2) is the latest published prerelease. v0.4 is a [local background-processing candidate](docs/milestones/M2.6a-local-release-candidate.md) awaiting owner approval for local commits. See the [proposed v0.4 release notes](docs/publication/v0.4-draft.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
+[v0.4](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4) is the latest published prerelease. The [v0.5 architecture](docs/architecture/geojson-geopackage-proposal.md) is accepted. [M3.2](docs/milestones/M3.2-geojson-validation.md) delivered accepted standalone validation and toolchain checks. The owner accepted M3.3A. The [M3.3B0 review](docs/milestones/M3.3b0-toolchain-verification.md) records the pinned image and the controls still required before conversion. [M3.4D](docs/milestones/M3.4d-synthetic-handoff-fidelity.md) checks synthetic GeoPackage fixtures against validated GeoJSON before deleting them. Try [Check GeoJSON on localhost](docs/milestones/M3.5a-geojson-validation-feature.md) for one-off structural and 2D topology checks with a JSON report. For non-Development Web startup see the [restricted pilot settings](docs/milestones/M3.5b-restricted-client-pilot.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
 
 | Feature | Current state |
 |---|---|
@@ -301,7 +301,7 @@ GeoPortal source code is publicly visible in [SimpluTech/GeoPortal](https://gith
 
 # Releases
 
-See the [published v0.3.2 prerelease](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2) and the [proposed v0.4 prerelease notes](docs/publication/v0.4-draft.md). The [publication readiness assessment](docs/publication/publication-readiness.md) records the existing licensing decision.
+See the [published v0.4 prerelease](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4) and the [M3.1 plan](docs/milestones/M3.1-geojson-processing-plan.md). The [publication readiness assessment](docs/publication/publication-readiness.md) records the existing licensing decision.
 
 | Version | Description |
 |-----------|-------------|

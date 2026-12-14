@@ -49,3 +49,5 @@ Use the isolated [verification commands](automated-verification.md) for reproduc
 For the M2.5 isolated API and Worker, follow the [debugger walkthrough](background-processing-debugger-walkthrough.md). It covers a second Worker, lease expiry and controlled synthetic storage failures. An actual manifest requires a private output owned by the current attempt before completion.
 
 Before upgrade or rollback, see the [candidate migration and rollback guidance](../publication/v0.4-draft.md). Keep the Worker disabled while inspecting any backlog or preparing a rollback.
+
+The [M3.2 toolchain checks](geojson-toolchain.md) are standalone. Real GeoJSON conversion remains unregistered.

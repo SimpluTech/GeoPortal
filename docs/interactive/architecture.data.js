@@ -1,22 +1,22 @@
 // Generated from architecture.json by sync-data.mjs.
 window.geoPortalKnowledge = {
   "meta": {
-    "release": "v0.3.2",
-    "current": "v0.4 · M2.6A",
-    "updated": "2026-12-05",
+    "release": "v0.4",
+    "current": "v0.5 · M3.5B restricted validation pilot",
+    "updated": "2026-12-14",
     "repository": "https://github.com/SimpluTech/GeoPortal",
-    "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2",
-    "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47529328614",
-    "commit": "0323032aab9a376fd4abb8fec490303057e16cc3",
+    "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4",
+    "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47697792300",
+    "commit": "de1d365657d011fe21b806921e9512b1cae7d724",
     "build": "Hosted master CI: eight projects, zero build warnings or errors; transitive audit passed.",
-    "unit": 43,
-    "integration": 14,
+    "unit": 50,
+    "integration": 71,
     "limitations": [
       "Default Worker emits a heartbeat. The isolated development manifest requires an explicit synthetic-data opt-in. GIS conversion and public downloads remain planned.",
       "Development endpoints lack authentication and must stay on loopback.",
       "PostGIS is installed; the model has no spatial columns or spatial processing.",
       "Storage and database commits require compensation or reconciliation on failure.",
-      "Manual debugger walkthroughs remain deferred.",
+      "The owner completed a scoped v0.4 debugger walkthrough. Real conversion and QGIS verification are planned.",
       "Conversion registration verifies size and managed path. It does not verify same-size content integrity.",
       "Missing, invalid or unavailable managed storage still yields 409 at job registration. A probe cannot reliably separate every root outage from missing bytes."
     ]
@@ -141,14 +141,18 @@ window.geoPortalKnowledge = {
       "purpose": "Blazor web host",
       "classes": "App; Razor components",
       "di": "Interactive server Razor components.",
-      "implemented": "Template shell and routing.",
-      "limitations": "No integrated GIS workbench or client workflow.",
-      "planned": "Web application and deployment are roadmap work.",
+      "implemented": "Development check page and non-Development OpenID Connect pilot with same-origin validation.",
+      "limitations": "Real identity and deployment approval pending.",
+      "planned": "Restricted client acceptance.",
       "sources": [
         "GeoPortal.Web/GeoPortal.Web.csproj",
-        "GeoPortal.Web/Program.cs"
+        "GeoPortal.Web/Program.cs",
+        "GeoPortal.Web/Pilot.cs"
       ],
-      "dependencies": []
+      "dependencies": [
+        "application",
+        "infrastructure"
+      ]
     },
     {
       "id": "unit",
@@ -190,7 +194,8 @@ window.geoPortalKnowledge = {
       ],
       "dependencies": [
         "api",
-        "worker"
+        "worker",
+        "web"
       ]
     },
     {
@@ -369,6 +374,18 @@ window.geoPortalKnowledge = {
         [
           "integration",
           "worker"
+        ],
+        [
+          "web",
+          "application"
+        ],
+        [
+          "web",
+          "infrastructure"
+        ],
+        [
+          "integration",
+          "web"
         ]
       ]
     },
@@ -1499,9 +1516,131 @@ window.geoPortalKnowledge = {
           "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
         }
       ]
+    },
+    {
+      "id": "geojson-geopackage-planned",
+      "title": "GeoJSON to GeoPackage",
+      "status": "Planned · M3.1 proposal",
+      "steps": [
+        {
+          "title": "Select eligible work",
+          "component": "worker",
+          "symbol": "Planned real-mode activation",
+          "input": "An explicitly approved synthetic GeoJSON job",
+          "output": "Confirmed claim",
+          "validation": "Reject historical jobs outside the reviewed allowlist",
+          "database": "Reuse PostgreSQL ownership",
+          "errors": "Invalid enablement fails before polling",
+          "reference": "docs/architecture/geojson-geopackage-proposal.md",
+          "tests": "Planned M3.2–M3.5 verification"
+        },
+        {
+          "title": "Validate and convert",
+          "component": "infrastructure",
+          "symbol": "Planned bounded GeoJSON validator and ogr2ogr adapter",
+          "input": "Managed GeoJSON stream",
+          "output": "Temporary GeoPackage",
+          "validation": "Validate RFC 7946 and enforce limits",
+          "database": "Lease remains active during file processing",
+          "errors": "Cancel owned child and classify failures",
+          "reference": "docs/architecture/geojson-geopackage-proposal.md",
+          "tests": "Planned M3.2–M3.5 verification"
+        },
+        {
+          "title": "Inspect and publish",
+          "component": "infrastructure",
+          "symbol": "Planned binary storage extension",
+          "input": "Closed, independently validated GeoPackage",
+          "output": "Private attempt-owned result",
+          "validation": "Check GeoPackage schema and bounded non-overwriting placement",
+          "database": "Existing fenced completion records exact pointer",
+          "errors": "Retain uncertain commit output for reconciliation",
+          "reference": "docs/architecture/geojson-geopackage-proposal.md",
+          "tests": "Planned M3.2–M3.5 verification"
+        }
+      ]
+    },
+    {
+      "id": "geojson-validation-foundation",
+      "title": "Validate GeoJSON and check toolchain readiness",
+      "status": "Implemented · standalone",
+      "steps": [
+        {
+          "title": "Validate and normalise",
+          "component": "infrastructure",
+          "symbol": "GeoJsonStructuralValidator.ValidateAndNormaliseAsync",
+          "input": "Bounded RFC 7946 Feature or FeatureCollection",
+          "output": "Structural summary and fixed JSON-text attribute keys",
+          "validation": "Check geometry structure, numeric bounds and resource limits.",
+          "database": "No database interaction.",
+          "errors": "Reject unsupported or invalid input. Topology remains a conversion gate.",
+          "reference": "GeoPortal.Infrastructure/Geospatial/GeoJsonStructuralValidator.cs",
+          "tests": "tests/GeoPortal.UnitTests/GeoJsonStructuralValidatorTests.cs"
+        },
+        {
+          "title": "Verify tool capability",
+          "component": "infrastructure",
+          "symbol": "OgrToolchainProbe.CheckAsync",
+          "input": "Explicit executable, SHA-256 and exact version",
+          "output": "Capability verdict only",
+          "validation": "Check version, -if, GeoJSON and GPKG driver availability with fixed probes.",
+          "database": "No database interaction.",
+          "errors": "Reject unsupported tools and unconfirmed process termination.",
+          "reference": "GeoPortal.Infrastructure/Geospatial/OgrToolchainProbe.cs",
+          "tests": "tests/GeoPortal.IntegrationTests/GeospatialProcessTests.cs"
+        }
+      ]
     }
   ],
   "endpoints": [
+    {
+      "id": "geojson-validate",
+      "title": "POST /api/geojson/validate",
+      "method": "POST",
+      "route": "/api/geojson/validate",
+      "purpose": "Development loopback API or invited-user Web pilot. No persistence.",
+      "request": "Raw application/geo+json, UTF-8, up to 16 MiB",
+      "response": "GeoJsonValidationReport 1.0 or ProblemDetails",
+      "validation": "Pilot requires a session and X-CSRF. Strict single-kind XY profile. Malformed JSON returns a 400 report.",
+      "status": "200, 400, 401, 403, 404, 413, 415, 429, 500, 504",
+      "controller": "LocalGeoJsonValidation",
+      "service": "GeoJsonValidationService",
+      "entities": "None",
+      "tests": "tests/GeoPortal.IntegrationTests/GeoJsonValidationApiTests.cs",
+      "sources": [
+        "docs/milestones/M3.5a-geojson-validation-feature.md",
+        "GeoPortal.Api/LocalGeoJsonValidation.cs",
+        "GeoPortal.Application/Geospatial/GeoJsonValidationService.cs",
+        "GeoPortal.Infrastructure/Geospatial/GeoJsonStructureReader.cs",
+        "GeoPortal.Web/Components/Pages/CheckGeoJson.razor",
+        "GeoPortal.Web/wwwroot/check-geojson.js",
+        "tests/GeoPortal.IntegrationTests/GeoJsonValidationApiTests.cs",
+        "tests/GeoPortal.UnitTests/GeoJsonValidationServiceTests.cs",
+        "GeoPortal.Web/Pilot.cs",
+        "docs/milestones/M3.5b-restricted-client-pilot.md"
+      ],
+      "exampleRequest": "POST /api/geojson/validate\nContent-Type: application/geo+json\n\n{\"type\":\"Feature\",\"properties\":null,\"geometry\":{\"type\":\"Point\",\"coordinates\":[1,2]}}",
+      "exampleResponse": {
+        "schemaVersion": "1.0",
+        "valid": true,
+        "structure": {
+          "status": "passed",
+          "code": "structure_ok",
+          "message": "The document meets the GeoPortal structure rules."
+        },
+        "topology": {
+          "status": "passed",
+          "code": "topology_ok",
+          "message": "Each geometry passed the 2D topology check."
+        },
+        "summary": {
+          "geometryType": "Point",
+          "features": 1,
+          "positions": 1
+        },
+        "limitations": "GeoPortal checks one Feature or a non-empty FeatureCollection of one supported XY type. It does not check relationships between features, attribute accuracy or conversion readiness."
+      }
+    },
     {
       "id": "customer-list",
       "title": "GET /api/customers",
@@ -2767,17 +2906,17 @@ window.geoPortalKnowledge = {
     {
       "id": "v0.4",
       "title": "Background job processing",
-      "status": "In progress",
+      "status": "Complete",
       "objective": "Provide isolated synthetic background processing with fenced private output.",
-      "completed": "M2.1 through M2.5 accepted. M2.6A local candidate approval is pending.",
-      "remaining": "Owner approval for local commits and separate publication authorisation.",
+      "completed": "Published as a GitHub prerelease.",
+      "remaining": "Real conversion and production operation remain future work.",
       "decisions": [
         "ADR-008",
         "ADR-016",
         "ADR-017"
       ],
       "acceptance": "Local build, test, audit, migration and compatibility verification.",
-      "evidence": "The M2.6A record reports fresh local verification; v0.4 is unpublished.",
+      "evidence": "Master CI passed 50 unit and 71 integration tests.",
       "sources": [
         "docs/milestones/M2-v0.4-implementation-plan.md",
         "docs/milestones/M2.2-queue-schema-and-atomic-claims.md",
@@ -2785,23 +2924,26 @@ window.geoPortalKnowledge = {
         "docs/milestones/M2.4-managed-input-and-result-publication.md",
         "docs/milestones/M2.6a-local-release-candidate.md",
         "docs/publication/v0.4-draft.md"
-      ]
+      ],
+      "release": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4",
+      "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47697792300"
     },
     {
       "id": "v0.5",
       "title": "GeoJSON processing and spatial validation",
       "status": "Planned",
-      "objective": "Process GeoJSON; validate geometries as future scope",
-      "completed": "Roadmap entry recorded",
-      "remaining": "Separate scope and approval",
+      "objective": "Plan the first real conversion from GeoJSON to GeoPackage.",
+      "completed": "M3.1, M3.2 and M3.3A accepted. M3.3B0 verified the official image identity and measured selected isolation primitives. M3.4A added standalone local attempt orchestration with a synthetic executor. M3.4B adds a bounded XY topology gate for standalone use.",
+      "remaining": "The owner cut over the lab to the dedicated Session Manager profile. M3.3C6 verified connectivity during the live window and the new association after stop. M3.3C7 verified applied IMDSv2 hop limit 1 on the stopped lab. The owner verified fresh SSM access and credential acquisition during the live window. Scheduled rotation and containment remain pending.",
       "decisions": [
         "ADR-004",
         "ADR-005"
       ],
-      "acceptance": "Acceptance criteria to be defined when authorised",
-      "evidence": "No implementation verification recorded",
+      "acceptance": "See proposed gates for M3.2 through M3.6.",
+      "evidence": "M3.4A through M3.4D record local synthetic verification. Native conversion remains pending.",
       "sources": [
-        "docs/milestones/README.md"
+        "docs/milestones/M3.1-geojson-processing-plan.md",
+        "docs/architecture/geojson-geopackage-proposal.md"
       ]
     },
     {
@@ -3052,10 +3194,10 @@ window.geoPortalKnowledge = {
     {
       "id": "m2.6a",
       "title": "v0.4 local release candidate",
-      "status": "In progress",
+      "status": "Complete",
       "objective": "Verify the candidate for owner approval before local commits.",
       "completed": "Release draft and fresh isolated release verification prepared.",
-      "remaining": "Owner approval for local commits and separate publication authorisation.",
+      "remaining": "Completed as part of the v0.4 prerelease.",
       "decisions": [
         "ADR-016",
         "ADR-017"
@@ -3065,6 +3207,258 @@ window.geoPortalKnowledge = {
       "sources": [
         "docs/milestones/M2.6a-local-release-candidate.md",
         "docs/publication/v0.4-draft.md"
+      ]
+    },
+    {
+      "id": "m3.1",
+      "title": "GeoJSON to GeoPackage architecture",
+      "status": "Complete",
+      "objective": "Define the first real conversion without implementing it.",
+      "completed": "Proposed contract, adapter and release sequence documented.",
+      "remaining": "Accepted by the owner.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Review proposed toolchain, contract, limits and activation policy.",
+      "evidence": "Source inspection and planning verification only.",
+      "sources": [
+        "docs/milestones/M3.1-geojson-processing-plan.md",
+        "docs/architecture/geojson-geopackage-proposal.md"
+      ]
+    },
+    {
+      "id": "m3.2",
+      "title": "GeoJSON validation and process foundation",
+      "status": "Complete",
+      "objective": "Validate bounded input and prove a standalone process boundary.",
+      "completed": "Structural validator, normalisation, process runner and explicit capability probe implemented.",
+      "remaining": "Accepted by the owner.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Verify supported geometry, limits, cancellation and synthetic tool capabilities.",
+      "evidence": "See local build and tests in the M3.2 record. Actual conversion remains planned.",
+      "sources": [
+        "docs/milestones/M3.2-geojson-validation.md",
+        "docs/runbooks/geojson-toolchain.md",
+        "GeoPortal.Infrastructure/Geospatial/GeoJsonStructuralValidator.cs",
+        "GeoPortal.Infrastructure/Geospatial/OgrToolchainProbe.cs"
+      ]
+    },
+    {
+      "id": "m3.3a",
+      "title": "GDAL toolchain and topology readiness",
+      "status": "Accepted",
+      "objective": "Verify provenance metadata and test selected isolation and topology assumptions without conversion.",
+      "completed": "Platform digests, synthetic Linux controls and topology cases recorded.",
+      "remaining": "M3.3B0 verified provenance. Runner qualification and native execution checks remain open.",
+      "decisions": [
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Review pinned artifacts and evidence limits before approving native execution.",
+      "evidence": "Registry metadata and standalone synthetic checks only.",
+      "sources": [
+        "docs/milestones/M3.3a-native-toolchain-readiness.md",
+        "docs/milestones/M3.3b0-toolchain-verification.md",
+        "docs/milestones/M3.3b1-rootless-feasibility.md",
+        "docs/milestones/M3.3b2-podman-provisioning.md",
+        "docs/milestones/M3.3b3-package-installation.md",
+        "docs/milestones/M3.3b3r-package-remediation.md",
+        "docs/milestones/M3.3b4-vm-preparation.md",
+        "docs/milestones/M3.3b5-hyperv-preflight.md",
+        "docs/milestones/M3.3c1-aws-native-lab.md",
+        "docs/milestones/M3.3c2-aws-lab-reconciliation.md",
+        "docs/milestones/M3.3c3-aws-discovery-recovery.md",
+        "docs/milestones/M3.3c4-rootless-runtime-security.md",
+        "docs/milestones/M3.3c5-iam-hardening-review.md",
+        "docs/milestones/M3.3c6-iam-cutover-evidence.md",
+        "docs/milestones/M3.3c7-ec2-metadata-preflight.md",
+        "docs/milestones/M3.3c7-ec2-metadata-completion.md",
+        "docs/milestones/M3.4a-local-conversion-orchestration.md",
+        "GeoPortal.Application/Geospatial/GeoJsonConversionAttempt.cs",
+        "docs/runbooks/geojson-toolchain.md"
+      ]
+    },
+    {
+      "id": "m3.4a",
+      "title": "Local conversion orchestration",
+      "status": "Accepted",
+      "objective": "Exercise a bounded application attempt without native conversion.",
+      "completed": "A single-use attempt wraps structural validation, cancellation and a synthetic executor. It counts and discards output.",
+      "remaining": "Binary output verification and native runner qualification. M3.4B adds the optional standalone topology gate.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Verify input bounds, explicit outcome classification and single invocation.",
+      "evidence": "See local test results in the M3.4A review.",
+      "sources": [
+        "docs/milestones/M3.4a-local-conversion-orchestration.md",
+        "GeoPortal.Application/Geospatial/GeoJsonConversionAttempt.cs",
+        "GeoPortal.Infrastructure/Geospatial/StructuralGeoJsonInputValidator.cs"
+      ]
+    },
+    {
+      "id": "m3.4b",
+      "title": "Standalone 2D topology validation",
+      "status": "Accepted",
+      "objective": "Check bounded, structurally accepted GeoJSON for XY topology before synthetic execution.",
+      "completed": "The standalone profile shares structural checks and uses NetTopologySuite IsValidOp. It passes original bytes after both gates succeed.",
+      "remaining": "M3.4C implements standalone binary output verification. Native runtime qualification and host activation require separate milestones.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Verify structural and topological rejection order, geometry compatibility, cancellation and resource bounds.",
+      "evidence": "See the geometry matrix and local verification in the M3.4B review.",
+      "sources": [
+        "docs/milestones/M3.4b-standalone-2d-topology-validation.md",
+        "GeoPortal.Application/Geospatial/IGeoJsonTopologyValidator.cs",
+        "GeoPortal.Infrastructure/Geospatial/NetTopologySuiteGeoJsonValidator.cs"
+      ]
+    },
+    {
+      "id": "m3.4c",
+      "title": "Bounded GeoPackage verification and private staging",
+      "status": "Accepted",
+      "objective": "Inspect synthetic GeoPackage output in a dedicated bounded directory.",
+      "completed": "Standalone Application ports stage one file and verify the GeoPackage 1.2 XY vector subset in read-only SQLite before removing it.",
+      "remaining": "M3.4D checks synthetic fidelity. Native runtime qualification and fenced result publication remain pending.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Verify schema, binary geometry, filesystem boundaries, resource limits and cleanup with synthetic fixtures.",
+      "evidence": "See the M3.4C review and milestone.",
+      "sources": [
+        "docs/milestones/M3.4c-geopackage-verification-private-staging.md",
+        "GeoPortal.Application/Geospatial/IGeoPackageOutputVerifier.cs",
+        "GeoPortal.Infrastructure/Geospatial/SqliteGeoPackageOutputVerifier.cs",
+        "GeoPortal.Infrastructure/Geospatial/PrivateGeoPackageStaging.cs"
+      ]
+    },
+    {
+      "id": "m3.4d",
+      "title": "Synthetic handoff and fidelity",
+      "status": "Accepted",
+      "objective": "Check the staged fixture against the accepted GeoJSON.",
+      "completed": "Strict structure and XY topology precede fixture execution. Private staging verifies the package, then compares ordered rows, exact XY structure and JSON text before cleanup.",
+      "remaining": "Independent native qualification, writer isolation and fenced publication.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Reject altered geometry, attributes, schema or identity and discard every staged file.",
+      "evidence": "The milestone records default integration results and synthetic corruption tests.",
+      "sources": [
+        "docs/milestones/M3.4d-synthetic-handoff-fidelity.md",
+        "GeoPortal.Infrastructure/Geospatial/SyntheticConversionHandoff.cs",
+        "tests/GeoPortal.IntegrationTests/SyntheticHandoffTests.cs"
+      ]
+    },
+    {
+      "id": "m3.4e",
+      "title": "Closed-writer transfer and isolation design",
+      "status": "Accepted",
+      "objective": "Define how a future native writer would relinquish access before private verification.",
+      "completed": "Design review only. The proposed supervisor would confirm workload termination, seal exclusive scratch and permit a bounded descriptor copy. The synthetic handoff remains the implemented boundary.",
+      "remaining": "M3.4F implements local synthetic transfer. Runtime fixes, containment, native execution and publication require separate decisions.",
+      "decisions": [
+        "ADR-015",
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Separate local fault tests from runtime enforcement and future publication tests.",
+      "evidence": "See the M3.4E threat model and acceptance matrix. No native execution.",
+      "sources": [
+        "docs/milestones/M3.4e-closed-writer-transfer-design.md",
+        "docs/runbooks/geojson-toolchain.md",
+        "docs/architecture/overview.md"
+      ]
+    },
+    {
+      "id": "m3.4f",
+      "title": "Closed synthetic fixture transfer",
+      "status": "Accepted",
+      "objective": "Stream a trusted closed fixture to private verification.",
+      "completed": "Infrastructure pins the source, checks two digests and verifies the staged GeoPackage. Optional GeoJSON enables strict fidelity. Cleanup removes the copy.",
+      "remaining": "Host proof of writer closure, quotas, isolation and publication remain separate gates.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Reject changed or excessive fixtures, replay and unsafe entries. Block uncertain cleanup.",
+      "evidence": "M3.4F synthetic transfer tests and local verification.",
+      "sources": [
+        "docs/milestones/M3.4f-closed-synthetic-transfer.md",
+        "GeoPortal.Application/Geospatial/IClosedFixtureTransfer.cs",
+        "GeoPortal.Infrastructure/Geospatial/ClosedFixtureTransfer.cs",
+        "GeoPortal.Infrastructure/Geospatial/LinuxFixtureSource.cs",
+        "tests/GeoPortal.IntegrationTests/ClosedFixtureTransferTests.cs"
+      ]
+    },
+    {
+      "id": "m3.4g",
+      "title": "Minimal synthetic supervisor",
+      "status": "Accepted",
+      "objective": "Guard one synthetic transfer against stale and late completion.",
+      "completed": "One in-memory generation accepts a trusted closure once, rejects late success and quarantines uncertain cleanup.",
+      "remaining": "The proposed first release offers a one-off GeoJSON check and downloadable report. Authentication and deployment are pending.",
+      "decisions": [
+        "ADR-003",
+        "ADR-017"
+      ],
+      "acceptance": "Test lifecycle transitions, cancellation, fidelity and abandoned staging.",
+      "evidence": "M3.4G unit and integration tests.",
+      "sources": [
+        "docs/milestones/M3.4g-minimal-synthetic-supervisor.md",
+        "GeoPortal.Application/Geospatial/SyntheticSupervisor.cs",
+        "tests/GeoPortal.UnitTests/SyntheticSupervisorTests.cs",
+        "tests/GeoPortal.IntegrationTests/SyntheticSupervisorTests.cs"
+      ]
+    },
+    {
+      "id": "m3.5a",
+      "title": "Check GeoJSON",
+      "status": "In review",
+      "objective": "Check one file and download the findings.",
+      "completed": "Local Development page, 16 MiB endpoint, strict structure and per-geometry XY topology checks and versioned JSON reports.",
+      "remaining": "M3.5B adds pilot access controls. Deployment remains pending.",
+      "decisions": [
+        "ADR-003"
+      ],
+      "acceptance": "Check valid, malformed and invalid topology reports through the browser.",
+      "evidence": "M3.5A API, application and Chromium checks.",
+      "sources": [
+        "docs/milestones/M3.5a-geojson-validation-feature.md",
+        "GeoPortal.Api/LocalGeoJsonValidation.cs",
+        "GeoPortal.Application/Geospatial/GeoJsonValidationService.cs",
+        "GeoPortal.Infrastructure/Geospatial/GeoJsonStructureReader.cs",
+        "GeoPortal.Web/Components/Pages/CheckGeoJson.razor",
+        "GeoPortal.Web/wwwroot/check-geojson.js",
+        "tests/GeoPortal.IntegrationTests/GeoJsonValidationApiTests.cs",
+        "tests/GeoPortal.UnitTests/GeoJsonValidationServiceTests.cs"
+      ]
+    },
+    {
+      "id": "m3.5b",
+      "title": "Restricted validation pilot",
+      "status": "In review",
+      "objective": "Restrict one HTTPS origin to invited validators.",
+      "completed": "Web-only pilot with OpenID Connect, session cookie, antiforgery, rate and concurrency limits and a private listener.",
+      "remaining": "Owner provider registration, actual tenant sign-in, restricted ingress and deployment approval.",
+      "decisions": [
+        "ADR-003"
+      ],
+      "acceptance": "Test invited and excluded identities, request limits and unchanged reports.",
+      "evidence": "Local TLS test issuer and browser checks. No deployment.",
+      "sources": [
+        "docs/milestones/M3.5b-restricted-client-pilot.md",
+        "GeoPortal.Web/Pilot.cs",
+        "tests/GeoPortal.IntegrationTests/PilotTests.cs"
       ]
     }
   ],
@@ -3683,6 +4077,11 @@ window.geoPortalKnowledge = {
     "docs/milestones/M2.5-end-to-end-verification-and-debugging.md",
     "docs/runbooks/background-processing-debugger-walkthrough.md",
     "docs/milestones/M2.6a-local-release-candidate.md",
-    "docs/publication/v0.4-draft.md"
+    "docs/publication/v0.4-draft.md",
+    "docs/architecture/geojson-geopackage-proposal.md",
+    "docs/milestones/M3.1-geojson-processing-plan.md",
+    "docs/milestones/M3.2-geojson-validation.md",
+    "docs/runbooks/geojson-toolchain.md",
+    "docs/milestones/M3.3a-native-toolchain-readiness.md"
   ]
 };
