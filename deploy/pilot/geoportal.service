@@ -1,0 +1,31 @@
+[Unit]
+Description=Restricted GeoPortal validation
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+User=geoportal
+Group=geoportal
+WorkingDirectory=/opt/geoportal/current
+EnvironmentFile=/etc/geoportal/pilot.env
+ExecStart=/usr/bin/dotnet GeoPortal.Web.dll --environment Production
+StateDirectory=geoportal
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LimitCORE=0
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

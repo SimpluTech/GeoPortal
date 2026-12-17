@@ -7,4 +7,11 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <ProjectReference Include="../GeoPortal.Application/GeoPortal.Application.csproj" />
+    <ProjectReference Include="../GeoPortal.Infrastructure/GeoPortal.Infrastructure.csproj" />
+    <Compile Include="../GeoPortal.Api/LocalGeoJsonValidation.cs" Link="LocalGeoJsonValidation.cs" />
+  </ItemGroup>
 </Project>

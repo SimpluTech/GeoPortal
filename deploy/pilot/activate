@@ -1,0 +1,29 @@
+#!/bin/bash
+# Switch only to a pre-staged, owner-approved Web release with ingress closed.
+set -euo pipefail
+[[ $# == 1 && $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$ ]] || exit 64
+[[ $EUID == 0 ]] || exit 77
+cd /opt/geoportal
+exec 9>.switch.lock
+flock -n 9
+target=releases/$1
+[[ -d $target && ! -L $target && -f $target/GeoPortal.Web.dll ]]
+[[ -f approvals/$1.sha256 && ! -L approvals/$1.sha256 ]]
+[[ -z $(find "$target" \( ! -user root -o -perm /022 -o -type l \) -print -quit) ]]
+(cd "$target" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) |
+  cmp - "approvals/$1.sha256"
+for unit in geoportal-tls.socket geoportal-tls.service; do
+  [[ $(systemctl show -p ActiveState --value "$unit") == inactive ]]
+done
+[[ ! -e current || -L current ]]
+ln -s "$target" ".next-$$"
+mv -Tf ".next-$$" current
+if systemctl restart geoportal.service; then
+  for attempt in {1..10}; do
+    if /opt/geoportal/health; then exit 0; fi
+    sleep 2
+  done
+fi
+systemctl stop geoportal.service
+echo 'Health failed. Keep ingress closed and activate the previous approved release.' >&2
+exit 1

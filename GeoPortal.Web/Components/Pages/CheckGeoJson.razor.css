@@ -1,0 +1,28 @@
+geojson-check {
+    display: block;
+    max-width: 45rem;
+    margin: 1rem auto;
+}
+
+.panel {
+    margin-top: 1.25rem;
+    padding: clamp(1rem, 4vw, 1.6rem);
+    border: 1px solid #d6dce5;
+    border-radius: .75rem;
+}
+
+#result {
+    border-left: .3rem solid #ac4910;
+}
+
+#result.valid {
+    border-left-color: #14744f;
+}
+
+#status:empty {
+    display: none;
+}
+
+dd {
+    margin-bottom: 1rem;
+}

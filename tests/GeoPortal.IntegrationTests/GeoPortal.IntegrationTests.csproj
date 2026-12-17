@@ -19,6 +19,7 @@
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <ProjectReference Include="../../GeoPortal.Api/GeoPortal.Api.csproj" />
     <ProjectReference Include="../../GeoPortal.Worker/GeoPortal.Worker.csproj" />
+    <ProjectReference Include="../../GeoPortal.Web/GeoPortal.Web.csproj" Aliases="PilotWeb" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using GeoPortal.Api;
 using GeoPortal.Api.Errors;
 using Microsoft.AspNetCore.Http.Features;
 using GeoPortal.Application.Interfaces;
@@ -39,6 +40,9 @@ builder.Services.AddGeoPortalStorage(builder.Configuration);
 builder.Services.AddGeoPortalDatabase(
     builder.Configuration.GetConnectionString("DefaultConnection"));
 
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddLocalValidation();
+
 var app = builder.Build();
 
 app.Use(ApiErrors.HandleAsync);
@@ -48,6 +52,9 @@ app.UseStatusCodePages(async statusContext =>
 
 if (app.Environment.IsDevelopment())
 {
+    app.UseRouting();
+    app.UseCors();
+    app.MapLocalValidation();
     app.MapOpenApi();
 
     app.UseSwagger();
