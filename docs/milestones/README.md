@@ -51,7 +51,8 @@
 | [M3.4F](M3.4f-closed-synthetic-transfer.md) | Standalone closed synthetic fixture transfer | Accepted |
 | [M3.4G](M3.4g-minimal-synthetic-supervisor.md) | Minimal synthetic supervisor and proposed first validation release | Accepted |
 | [M3.5A](M3.5a-geojson-validation-feature.md) | Check GeoJSON API, Web page and JSON download | Local development implementation for review |
-| [M3.5B](M3.5b-restricted-client-pilot.md) | Restricted validation pilot | Implemented locally for review. Deployment pending |
+| [M3.5B](M3.5b-restricted-client-pilot.md) | Restricted validation pilot | Implemented. External pilot pending |
+| [M3.5C](M3.5c-aws-oidc-pilot-preparation.md) | AWS and OIDC pilot preparation | Owner reports Web infrastructure proof passed. Instance stopped |
 | M3.3B and remaining stages through M3.6 | Native conversion through release | Pending separate authorisation |
 
 ## Future roadmap

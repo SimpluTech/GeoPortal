@@ -1,8 +1,8 @@
 {
   "meta": {
     "release": "v0.4",
-    "current": "v0.5 · M3.5B restricted validation pilot",
-    "updated": "2026-12-14",
+    "current": "v0.5 · Web infrastructure proof passed (owner report), instance stopped",
+    "updated": "2026-12-16",
     "repository": "https://github.com/SimpluTech/GeoPortal",
     "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4",
     "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47697792300",
@@ -141,7 +141,7 @@
       "classes": "App; Razor components",
       "di": "Interactive server Razor components.",
       "implemented": "Development check page and non-Development OpenID Connect pilot with same-origin validation.",
-      "limitations": "Real identity and deployment approval pending.",
+      "limitations": "External guest acceptance pending.",
       "planned": "Restricted client acceptance.",
       "sources": [
         "GeoPortal.Web/GeoPortal.Web.csproj",
@@ -282,7 +282,7 @@
     {
       "id": "target",
       "title": "AWS Linux target",
-      "purpose": "Conceptual deployment boundary; AWS topology and production controls remain pending.",
+      "purpose": "The owner verified the Web infrastructure proof on Lightsail. Customer deployment controls remain pending.",
       "sources": [
         "docs/decisions/ADR-014-aws-linux-deployment.md"
       ]
@@ -639,7 +639,7 @@
       "id": "deployment",
       "title": "Future deployment architecture",
       "kind": "Conceptual · planned",
-      "description": "Accepted AWS Linux target with tentative component interactions; topology, public exposure and operational controls await design. Worker activation and output publication are planned.",
+      "description": "The owner reports a successful Web infrastructure proof on Lightsail and a stopped instance. This diagram describes a future customer deployment. No external pilot is established.",
       "nodes": [
         "target",
         "api",
@@ -3405,7 +3405,7 @@
       "status": "Accepted",
       "objective": "Guard one synthetic transfer against stale and late completion.",
       "completed": "One in-memory generation accepts a trusted closure once, rejects late success and quarantines uncertain cleanup.",
-      "remaining": "The proposed first release offers a one-off GeoJSON check and downloadable report. Authentication and deployment are pending.",
+      "remaining": "M3.5 added one-off GeoJSON reports and restricted Web access. See M3.5C for the later infrastructure proof. Guest acceptance remains unverified.",
       "decisions": [
         "ADR-003",
         "ADR-017"
@@ -3425,7 +3425,7 @@
       "status": "In review",
       "objective": "Check one file and download the findings.",
       "completed": "Local Development page, 16 MiB endpoint, strict structure and per-geometry XY topology checks and versioned JSON reports.",
-      "remaining": "M3.5B adds pilot access controls. Deployment remains pending.",
+      "remaining": "M3.5B adds pilot controls. See M3.5C for the subsequent infrastructure proof.",
       "decisions": [
         "ADR-003"
       ],
@@ -3448,15 +3448,35 @@
       "status": "In review",
       "objective": "Restrict one HTTPS origin to invited validators.",
       "completed": "Web-only pilot with OpenID Connect, session cookie, antiforgery, rate and concurrency limits and a private listener.",
-      "remaining": "Owner provider registration, actual tenant sign-in, restricted ingress and deployment approval.",
+      "remaining": "Live guest and external client acceptance remain unverified.",
       "decisions": [
         "ADR-003"
       ],
       "acceptance": "Test invited and excluded identities, request limits and unchanged reports.",
-      "evidence": "Local TLS test issuer and browser checks. No deployment.",
+      "evidence": "Local TLS test issuer and browser checks. Later deployment evidence is recorded in M3.5C.",
       "sources": [
         "docs/milestones/M3.5b-restricted-client-pilot.md",
         "GeoPortal.Web/Pilot.cs",
+        "tests/GeoPortal.IntegrationTests/PilotTests.cs"
+      ]
+    },
+    {
+      "id": "m3.5c",
+      "title": "AWS and OIDC pilot preparation",
+      "status": "In review",
+      "objective": "Prepare a restricted Web release for invited users.",
+      "completed": "Persistent Web keys and Linux release scripts. Local startup also rejects shared TLS and Data Protection keys.",
+      "remaining": "External acceptance requires separate verification and approval.",
+      "decisions": [
+        "ADR-013",
+        "ADR-014"
+      ],
+      "acceptance": "Verify protected sessions across restart and fail closed on missing configuration.",
+      "evidence": "Owner reports Web deployment and production checks passed on Lightsail. Instance retained stopped. Infrastructure proof only.",
+      "sources": [
+        "docs/milestones/M3.5c-aws-oidc-pilot-preparation.md",
+        "GeoPortal.Web/Pilot.cs",
+        "deploy/pilot/geoportal.service",
         "tests/GeoPortal.IntegrationTests/PilotTests.cs"
       ]
     }

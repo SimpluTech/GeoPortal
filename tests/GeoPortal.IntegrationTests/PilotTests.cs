@@ -2,6 +2,8 @@ extern alias PilotWeb;
 
 using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -28,8 +30,18 @@ public sealed class PilotTests
         {"type":"Feature","properties":null,"geometry":{"type":"Polygon","coordinates":[[[0,0],[2,2],[0,2],[2,0],[0,0]]]}}
         """;
 
-    private sealed class Pilot(string subjects = "invited") : WebApplicationFactory<PilotWeb::GeoPortal.Web.PilotHost>
+    private sealed class Pilot(string subjects = "invited", bool omitKeys = false,
+        bool reuseKey = false, bool reissue = false) : WebApplicationFactory<PilotWeb::GeoPortal.Web.PilotHost>
     {
+        private readonly DirectoryInfo keys = Directory.CreateTempSubdirectory();
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(keys.FullName))
+                keys.Delete(true);
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Production");
@@ -37,9 +49,31 @@ public sealed class PilotTests
             builder.UseSetting("Pilot:Issuer", "https://issuer.invalid");
             builder.UseSetting("Pilot:ClientId", "test");
             builder.UseSetting("Pilot:ClientSecret", Guid.NewGuid().ToString("N"));
-            builder.UseSetting("Pilot:CertificatePath", "/unused.pfx");
-            builder.UseSetting("Pilot:CertificatePassword", Guid.NewGuid().ToString("N"));
+            var tlsPath = Path.Combine(keys.FullName, "tls.pfx");
+            var password = Guid.NewGuid().ToString("N");
+            builder.UseSetting("Pilot:CertificatePath", tlsPath);
+            builder.UseSetting("Pilot:CertificatePassword", password);
             builder.UseSetting("Pilot:Subjects", subjects);
+            if (omitKeys) return;
+            var path = Path.Combine(keys.FullName, "test.pfx");
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest("CN=test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+            File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, password));
+            if (reuseKey && !reissue)
+                File.Copy(path, tlsPath);
+            else
+            {
+                using var independentKey = reuseKey ? null : ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                var tlsRequest = independentKey is null
+                    ? new CertificateRequest("CN=localhost", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+                    : new CertificateRequest("CN=localhost", independentKey, HashAlgorithmName.SHA256);
+                using var tls = tlsRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+                File.WriteAllBytes(tlsPath, tls.Export(X509ContentType.Pfx, password));
+            }
+            builder.UseSetting("Pilot:KeyDirectory", keys.FullName);
+            builder.UseSetting("Pilot:KeyCertificatePath", path);
+            builder.UseSetting("Pilot:KeyCertificatePassword", password);
             builder.ConfigureServices(services =>
                 services.Configure<OpenIdConnectOptions>("OpenIdConnect", options =>
                     options.Configuration = new OpenIdConnectConfiguration
@@ -49,7 +83,7 @@ public sealed class PilotTests
                     }));
         }
 
-        public HttpClient Client(string? subject = "invited")
+        public HttpClient Client(string? subject = "invited", DateTimeOffset? expires = null)
         {
             var client = CreateClient(new WebApplicationFactoryClientOptions
             {
@@ -62,6 +96,7 @@ public sealed class PilotTests
                 var options = Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get("Cookies");
                 var identity = new ClaimsIdentity([new Claim("sub", subject)], "Cookies");
                 var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), "Cookies");
+                ticket.Properties.ExpiresUtc = expires;
                 client.DefaultRequestHeaders.Add("Cookie", options.Cookie.Name + "=" + options.TicketDataFormat.Protect(ticket));
             }
             return client;
@@ -87,6 +122,34 @@ public sealed class PilotTests
     {
         using var host = new Pilot(subjects);
         Assert.Throws<InvalidOperationException>(() => host.Client());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Shared_key_in_separate_files_fails_startup_even_after_reissue(bool reissue)
+    {
+        using var host = new Pilot(reuseKey: true, reissue: reissue);
+        var error = Assert.Throws<InvalidOperationException>(() => host.Client());
+        Assert.Contains("distinct keys", error.Message);
+    }
+
+    [Fact]
+    public void MissingKeyStorageFailsClosed()
+    {
+        using var host = new Pilot(omitKeys: true);
+        Assert.Contains("Pilot:KeyDirectory", Assert.Throws<InvalidOperationException>(() => host.Client()).Message);
+    }
+
+    [Fact]
+    public async Task ExpiredSessionCannotValidate()
+    {
+        await using var host = new Pilot();
+        using var client = host.Client(expires: DateTimeOffset.UtcNow.AddMinutes(-1));
+        var options = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get("Cookies");
+        Assert.Equal(TimeSpan.FromMinutes(30), options.ExpireTimeSpan);
+        Assert.False(options.SlidingExpiration);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(client)).StatusCode);
     }
 
     [Fact]

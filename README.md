@@ -1,5 +1,7 @@
 # GeoPortal
 
+The owner reports successful v0.5 Lightsail deployment and production verification for Web. The instance is retained stopped. This was an infrastructure proof only. External client access and live guest acceptance remain unverified.
+
 GeoPortal is a geospatial data processing platform being built with .NET 10, Clean Architecture, background processing, and a staged path toward GDAL and PostGIS integration.
 
 The goal is to provide a platform where users can upload spatial datasets such as GeoJSON, Shapefiles, and GeoPackages, process them asynchronously, and expose the resulting data through a modern API.
@@ -39,7 +41,7 @@ The project intentionally favours simplicity, maintainability, and clear enginee
 
 # Current status
 
-[v0.4](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4) is the latest published prerelease. The [v0.5 architecture](docs/architecture/geojson-geopackage-proposal.md) is accepted. [M3.2](docs/milestones/M3.2-geojson-validation.md) delivered accepted standalone validation and toolchain checks. The owner accepted M3.3A. The [M3.3B0 review](docs/milestones/M3.3b0-toolchain-verification.md) records the pinned image and the controls still required before conversion. [M3.4D](docs/milestones/M3.4d-synthetic-handoff-fidelity.md) checks synthetic GeoPackage fixtures against validated GeoJSON before deleting them. Try [Check GeoJSON on localhost](docs/milestones/M3.5a-geojson-validation-feature.md) for one-off structural and 2D topology checks with a JSON report. For non-Development Web startup see the [restricted pilot settings](docs/milestones/M3.5b-restricted-client-pilot.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
+[v0.4](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4) is the latest published prerelease. The [v0.5 architecture](docs/architecture/geojson-geopackage-proposal.md) is accepted. [M3.2](docs/milestones/M3.2-geojson-validation.md) delivered accepted standalone validation and toolchain checks. The owner accepted M3.3A. The [M3.3B0 review](docs/milestones/M3.3b0-toolchain-verification.md) records the pinned image and the controls still required before conversion. [M3.4D](docs/milestones/M3.4d-synthetic-handoff-fidelity.md) checks synthetic GeoPackage fixtures against validated GeoJSON before deleting them. Try [Check GeoJSON on localhost](docs/milestones/M3.5a-geojson-validation-feature.md) for one-off structural and 2D topology checks with a JSON report. For non-Development Web startup see the [restricted pilot settings and mandatory key storage](docs/milestones/M3.5c-aws-oidc-pilot-preparation.md). Explore the [offline knowledge base](docs/interactive/README.md) for architecture, API, database and verification details.
 
 | Feature | Current state |
 |---|---|

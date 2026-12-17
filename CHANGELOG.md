@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [M3.5C](docs/milestones/M3.5c-aws-oidc-pilot-preparation.md) requires persistent certificate-protected keys outside Development. The local follow-up rejects reuse of the TLS key for Data Protection. The owner reports successful v0.5 Lightsail deployment and production verification for Web. The instance is retained stopped. This was an infrastructure proof only. External client access and live guest acceptance remain unverified.
+
 - [M3.5B](docs/milestones/M3.5b-restricted-client-pilot.md) requires configured OpenID Connect and private TLS for non-Development Web startup and adds same-origin validation for invited users.
 
 - [M3.5A](docs/milestones/M3.5a-geojson-validation-feature.md) adds the local Check GeoJSON page, validation endpoint and downloadable reports for accepted and rejected files.

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -46,14 +47,34 @@ internal static class Pilot
             config.GetValue<bool>("ForwardedHeaders_Enabled"))
             throw new InvalidOperationException("Invalid pilot identity, origin or listener configuration.");
 
+        var keys = Required("KeyDirectory");
+        var keyCertificate = Required("KeyCertificatePath");
+        if (!Path.IsPathFullyQualified(keys) || !Directory.Exists(keys) ||
+            !Path.IsPathFullyQualified(keyCertificate) || keyCertificate == certificate)
+            throw new InvalidOperationException("Invalid pilot key storage.");
+        var protector = X509CertificateLoader.LoadPkcs12FromFile(keyCertificate,
+            Required("KeyCertificatePassword"), X509KeyStorageFlags.EphemeralKeySet);
+        using var rsa = protector.GetRSAPrivateKey();
+        if (rsa is null || rsa.KeySize < 2048 || protector.NotAfter.ToUniversalTime() <= DateTime.UtcNow ||
+            protector.NotBefore.ToUniversalTime() > DateTime.UtcNow)
+            throw new InvalidOperationException("Invalid pilot key protection certificate.");
+        // Bind the same leaf we check, including when a key has been reissued or repackaged.
+        var tls = X509CertificateLoader.LoadPkcs12FromFile(certificate, password, X509KeyStorageFlags.EphemeralKeySet);
+        using var tlsRsa = tls.GetRSAPublicKey();
+        if (tlsRsa is not null && tlsRsa.ExportRSAPublicKey().AsSpan().SequenceEqual(rsa.ExportRSAPublicKey()))
+            throw new InvalidOperationException("TLS and Data Protection must use distinct keys.");
+
         builder.WebHost.UseStaticWebAssets();
         builder.WebHost.ConfigureKestrel(options =>
         {
-            options.Listen(IPAddress.Loopback, 5230, endpoint => endpoint.UseHttps(certificate, password));
+            options.Listen(IPAddress.Loopback, 5230, endpoint => endpoint.UseHttps(tls));
             options.Limits.MaxRequestBodySize = GeoJsonValidationService.MaximumBytes;
             options.Limits.MaxConcurrentConnections = 64;
         });
-        builder.Services.AddDataProtection().SetApplicationName($"GeoPortal.Pilot|{origin}|{issuer}|{client}");
+        builder.Services.AddDataProtection()
+            .SetApplicationName($"GeoPortal.Pilot|{origin}|{issuer}|{client}")
+            .PersistKeysToFileSystem(new DirectoryInfo(keys))
+            .ProtectKeysWithCertificate(protector);
         builder.Services.AddAuthentication(Session)
             .AddCookie(Session, options =>
             {
