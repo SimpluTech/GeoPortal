@@ -302,31 +302,96 @@ public sealed class GenuineJobProcessingTests(DatabaseFixture fixture)
         await SeedInputAsync(connection, root.Path, System.Text.Encoding.UTF8.GetBytes(Point), job);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var token = deadline.Token;
+        var signals = new AttemptSignals();
         using var host = ManifestTestHost.Build(connection, root.Path, claimGeoJsonDxf: true,
-            decorate: inner => new BlockFirstAttempt(inner));
+            decorate: inner => new ObservedAttempts(inner, signals));
         await host.StartAsync(token);
         try
         {
-            await WaitAsync(connection, job.Id, row => row.Status == ConversionJobStatus.Processing, token);
+            // Every wait below is on an observed event, bounded by the test deadline. None is a fixed delay.
+            var original = await signals.FirstStarted.Task.WaitAsync(token);
+            var running = await RowAsync(connection, job.Id, token);
+            Assert.Equal(ConversionJobStatus.Processing, running.Status);
+            Assert.Equal(original, running.LeaseToken);
+            Assert.Equal(1, running.AttemptCount);
+
             var thief = Guid.NewGuid();
             await using (var db = Context(connection))
                 await db.Database.ExecuteSqlInterpolatedAsync(
                     $"""UPDATE "ConversionJobs" SET "LeaseToken" = {thief}, "LeaseExpiresAt" = clock_timestamp() + interval '1 hour' WHERE "Id" = {job.Id}""", token);
-            // The renewal is rejected, the blocked attempt is cancelled and must not change the row.
-            await Task.Delay(2000, token);
+
+            // The Worker's own renewal discovers the loss and cancels the original attempt.
+            await signals.FirstCancelled.Task.WaitAsync(token);
+
+            // The original owner can no longer touch the row, whatever the attempt tries to report.
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var lifecycle = scope.ServiceProvider.GetRequiredService<IConversionJobLifecycle>();
+                var stale = new JobOwnership(job.Id, original);
+                Assert.Equal(JobTransitionOutcome.LostOwnership, await lifecycle.RenewAsync(stale, token));
+                Assert.Equal(JobTransitionOutcome.LostOwnership, await lifecycle.FailAsync(stale, "late_attempt_result", token));
+                Assert.Equal(JobTransitionOutcome.LostOwnership, await lifecycle.RetryAsync(stale, "late_attempt_result", token));
+                Assert.Equal(JobTransitionOutcome.LostOwnership, await lifecycle.CompleteSyntheticAsync(stale, token));
+                Assert.Equal(JobTransitionOutcome.LostOwnership,
+                    await lifecycle.CompleteAsync(stale, token, new PrivateJobOutput(stale)));
+            }
             var held = await RowAsync(connection, job.Id, token);
             Assert.Equal(ConversionJobStatus.Processing, held.Status);
             Assert.Equal(thief, held.LeaseToken);
-            Assert.Null(held.FailureCode);
             Assert.Null(held.OutputFilePath);
 
+            // Recovery gives the job to a new owner. Only that owner performs the terminal transition.
             await ExpireAsync(connection, job.Id, token);
+            var second = await signals.SecondStarted.Task.WaitAsync(token);
             var finished = await WaitAsync(connection, job.Id, row => row.Status == ConversionJobStatus.Failed, token);
+            Assert.NotEqual(original, second);
+            Assert.NotEqual(thief, second);
+            // A late result from the first attempt would have produced this code. It must never appear.
             Assert.Equal("native_conversion_unavailable", finished.FailureCode);
             Assert.Equal(2, finished.AttemptCount);
+            Assert.Null(finished.LeaseToken);
             Assert.Null(finished.OutputFilePath);
+            Assert.NotNull(finished.FinishedAt);
+            Assert.False(Directory.Exists(Path.Combine(root.Path, "results")));
+
+            // After the terminal transition no earlier owner can change anything.
+            await using var after = host.Services.CreateAsyncScope();
+            var finalLifecycle = after.ServiceProvider.GetRequiredService<IConversionJobLifecycle>();
+            foreach (var old in new[] { original, thief, second })
+                Assert.Equal(JobTransitionOutcome.LostOwnership,
+                    await finalLifecycle.FailAsync(new JobOwnership(job.Id, old), "late_attempt_result", token));
+            Assert.Equal("native_conversion_unavailable", (await RowAsync(connection, job.Id, token)).FailureCode);
         }
         finally { await host.StopAsync(CancellationToken.None); }
+    }
+
+    private sealed class AttemptSignals
+    {
+        public TaskCompletionSource<Guid> FirstStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource FirstCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<Guid> SecondStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    // Attempt one blocks until the Worker cancels it, then returns a late failure that must be discarded.
+    private sealed class ObservedAttempts(IConversionJobProcessor inner, AttemptSignals signals) : IConversionJobProcessor
+    {
+        public async Task<ProcessingResult> ProcessAsync(ConversionJobClaim claim, CancellationToken cancellationToken)
+        {
+            if (claim.AttemptCount != 1)
+            {
+                signals.SecondStarted.TrySetResult(claim.LeaseToken);
+                return await inner.ProcessAsync(claim, cancellationToken);
+            }
+
+            signals.FirstStarted.TrySetResult(claim.LeaseToken);
+            try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
+            catch (OperationCanceledException)
+            {
+                signals.FirstCancelled.TrySetResult();
+                return new(ProcessingOutcome.PermanentFailure, "late_attempt_result");
+            }
+            throw new InvalidOperationException("Unreachable.");
+        }
     }
 
     private sealed class BlockFirstAttempt(IConversionJobProcessor inner) : IConversionJobProcessor
