@@ -47,7 +47,7 @@ public sealed class DxfIsolationTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task Old_and_current_claims_overlap_without_ever_acquiring_the_genuine_row()
+    public async Task Default_claims_never_acquire_the_genuine_row_and_legacy_claims_cannot_complete_it()
     {
         await using var api = await fixture.CreateApplicationAsync();
         using var client = api.CreateClient();
@@ -80,25 +80,36 @@ public sealed class DxfIsolationTests(DatabaseFixture fixture)
             await transaction.CommitAsync(token);
         }
 
-        // The only remaining candidate is genuine. The legacy UPDATE must fail atomically.
-        var rejected = new JobOwnership(genuine, Guid.NewGuid());
-        await using var attempt = LegacyClaim(old, rejected.LeaseToken);
-        var error = await Assert.ThrowsAsync<PostgresException>(() => attempt.ExecuteScalarAsync(token));
-        Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
-        Assert.Equal("CK_ConversionJobs_Kind", error.ConstraintName);
+        // The default claimer never acquires the genuine row, even when it is the only candidate.
         Assert.Null(await current.TryClaimAsync(token));
+        var pending = await db.ConversionJobs.AsNoTracking().SingleAsync(j => j.Id == genuine, token);
+        Assert.Equal(ConversionJobStatus.Pending, pending.Status);
+        Assert.Equal(0, pending.AttemptCount);
+        Assert.Null(pending.LeaseToken);
 
+        // M4.2 relaxed the database check, so an unfiltered pre-M4.1 claim query can now lease the genuine row.
+        // This is why older Worker binaries must be stopped before the migration. The check still
+        // refuses to let any legacy path complete it or give it output.
+        var rejected = new JobOwnership(genuine, Guid.NewGuid());
+        await using (var attempt = LegacyClaim(old, rejected.LeaseToken))
+            Assert.Equal(genuine, await attempt.ExecuteScalarAsync(token));
         var lifecycle = scope.ServiceProvider.GetRequiredService<IConversionJobLifecycle>();
-        Assert.Equal(JobTransitionOutcome.LostOwnership, await lifecycle.CompleteSyntheticAsync(rejected, token));
-        Assert.Equal(JobTransitionOutcome.LostOwnership,
-            await lifecycle.CompleteAsync(rejected, token, new PrivateJobOutput(rejected)));
-        var row = await db.ConversionJobs.SingleAsync(j => j.Id == genuine, token);
-        Assert.Equal(ConversionJobKind.GeoJsonDxfDegreesV1, row.Kind);
-        Assert.Equal(ConversionJobStatus.Pending, row.Status);
-        Assert.Equal(0, row.AttemptCount);
-        Assert.Null(row.LeaseToken);
-        Assert.Null(row.OutputFilePath);
-        Assert.Null(row.FinishedAt);
+        // Neither legacy completion path may succeed: each either throws or reports a non-applied outcome.
+        foreach (var attempt in new Func<Task<JobTransitionOutcome>>[]
+        {
+            () => lifecycle.CompleteSyntheticAsync(rejected, token),
+            () => lifecycle.CompleteAsync(rejected, token, new PrivateJobOutput(rejected))
+        })
+        {
+            JobTransitionOutcome? outcome = null;
+            var thrown = await Record.ExceptionAsync(async () => outcome = await attempt());
+            Assert.True(thrown is not null || outcome != JobTransitionOutcome.Applied);
+        }
+        var leased = await db.ConversionJobs.AsNoTracking().SingleAsync(j => j.Id == genuine, token);
+        Assert.Equal(ConversionJobKind.GeoJsonDxfDegreesV1, leased.Kind);
+        Assert.Equal(ConversionJobStatus.Processing, leased.Status);
+        Assert.Null(leased.OutputFilePath);
+        Assert.Null(leased.FinishedAt);
     }
 
     [Theory]
@@ -148,10 +159,22 @@ public sealed class DxfIsolationTests(DatabaseFixture fixture)
             var insert = jobs.CreateAsync(new() { UploadedFileId = upload, TargetFormat = "dxf" }, token);
             await WaitForLock(observer, writerPid, "RowExclusiveLock", token);
             await transaction.CommitAsync(token);
-            await downgrade;
-            var rejected = await Assert.ThrowsAsync<DbUpdateException>(() => insert);
-            Assert.Equal(PostgresErrorCodes.UndefinedColumn, Assert.IsType<PostgresException>(rejected.InnerException).SqlState);
-            Assert.Equal(0L, await ScalarAsync(observer, """SELECT count(*) FROM "ConversionJobs" """, token));
+            // The downgrade spans two migrations. A queued INSERT may run between them. Either the downgrade
+            // wins and the INSERT fails, or the INSERT wins and the downgrade refuses. Never both.
+            var downgradeFailure = await Record.ExceptionAsync(() => downgrade);
+            var insertFailure = await Record.ExceptionAsync(() => insert);
+            if (downgradeFailure is null)
+            {
+                var rejected = Assert.IsType<DbUpdateException>(insertFailure);
+                Assert.Equal(PostgresErrorCodes.UndefinedColumn, Assert.IsType<PostgresException>(rejected.InnerException).SqlState);
+                Assert.Equal(0L, await ScalarAsync(observer, """SELECT count(*) FROM "ConversionJobs" """, token));
+            }
+            else
+            {
+                Assert.Equal("P0001", Assert.IsType<PostgresException>(downgradeFailure).SqlState);
+                Assert.Null(insertFailure);
+                Assert.Equal(1L, await ScalarAsync(observer, """SELECT count(*) FROM "ConversionJobs" WHERE "Kind" = 1""", token));
+            }
         }
     }
 

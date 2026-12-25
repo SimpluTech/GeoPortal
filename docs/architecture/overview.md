@@ -73,4 +73,4 @@ The [M3.4E design](../milestones/M3.4e-closed-writer-transfer-design.md) separat
 
 ## [M4.1 job classification](../milestones/M4.1-dxf-job-contract.md)
 
-Domain selects the job kind and bounds GeoJSON input. Infrastructure checks managed bytes and persists the discriminator. The API reports eligibility errors. Only SyntheticManifest rows enter the existing Worker. GeoJsonDxfDegreesV1 reserves angular XY coordinates and stays Pending.
+Domain selects the job kind and bounds GeoJSON input. Infrastructure checks managed bytes and persists the discriminator. The API reports eligibility errors. By default only SyntheticManifest rows enter the existing Worker. GeoJsonDxfDegreesV1 reserves angular XY coordinates and stays Pending unless the Development Worker opts in. [M4.2](../milestones/M4.2-safe-worker-execution.md) then routes it by kind to a processor that reopens the managed bytes, applies the v0.5 checks and ends the job Failed without output.

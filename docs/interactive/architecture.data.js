@@ -2,7 +2,7 @@
 window.geoPortalKnowledge = {
   "meta": {
     "release": "v0.4",
-    "current": "v0.6 · M4.1 local DXF registration only",
+    "current": "v0.6 · M4.1 registration and M4.2 safe Worker execution, no conversion",
     "updated": "2026-12-17",
     "repository": "https://github.com/SimpluTech/GeoPortal",
     "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4",
@@ -119,7 +119,7 @@ window.geoPortalKnowledge = {
       "purpose": "Separate hosted process",
       "classes": "Worker; IFileStorageService; QueueWorker (opt-in)",
       "di": "Registers shared storage and AddHostedService<Worker>.",
-      "implemented": "Heartbeat or opt-in synthetic manifests. Genuine jobs stay Pending.",
+      "implemented": "Heartbeat or opt-in synthetic manifests. Genuine jobs stay Pending unless the Worker explicitly opts in, then end Failed without output.",
       "limitations": "Development opt-in and isolated database required. No GIS conversion or public download.",
       "planned": "Compatibility walkthrough and operational release verification.",
       "sources": [

@@ -40,12 +40,11 @@ public sealed class DxfRegistrationTests(DatabaseFixture fixture)
         Assert.Equal(0, row.AttemptCount);
         Assert.Null(row.OutputFilePath);
         Assert.Null(row.LeaseToken);
-        foreach (var status in new[] { ConversionJobStatus.Processing, ConversionJobStatus.Completed })
-        {
-            var error = await Assert.ThrowsAsync<PostgresException>(() =>
-                db.ConversionJobs.Where(j => j.Id == id).ExecuteUpdateAsync(set => set.SetProperty(j => j.Status, status)));
-            Assert.Equal("CK_ConversionJobs_Kind", error.ConstraintName);
-        }
+        // M4.2 permits queue states for genuine rows. Completion stays impossible.
+        var error = await Assert.ThrowsAsync<PostgresException>(() =>
+            db.ConversionJobs.Where(j => j.Id == id).ExecuteUpdateAsync(
+                set => set.SetProperty(j => j.Status, ConversionJobStatus.Completed)));
+        Assert.Equal("CK_ConversionJobs_Kind", error.ConstraintName);
 
         var downgrade = await Assert.ThrowsAsync<PostgresException>(() =>
             db.Database.MigrateAsync("20261205144357_ConversionJobQueueClaims"));

@@ -19,6 +19,9 @@ public sealed class JobClaimOptions
     public int OperationTimeoutMilliseconds { get; set; } = 5000;
     public int ShutdownMilliseconds { get; set; } = 10000;
     public bool Enabled { get; set; }
+
+    /// <summary>Explicit opt-in to claim genuine GeoJSON to DXF (Kind 1) jobs. Fail-closed default: Kind 0 only.</summary>
+    public bool ClaimGeoJsonDxf { get; set; }
 }
 
 public static class JobClaimRegistration
@@ -43,6 +46,8 @@ public static class JobClaimRegistration
                 options.ShutdownMilliseconds = Read(section, nameof(options.ShutdownMilliseconds), options.ShutdownMilliseconds);
                 if (section[nameof(options.Enabled)] is { } enabled)
                     options.Enabled = bool.Parse(enabled);
+                if (section[nameof(options.ClaimGeoJsonDxf)] is { } claimKind1)
+                    options.ClaimGeoJsonDxf = bool.Parse(claimKind1);
             })
             .Validate(options => options.LeaseSeconds is >= 2 and <= 3600 &&
                 options.RenewalMilliseconds >= 100 &&

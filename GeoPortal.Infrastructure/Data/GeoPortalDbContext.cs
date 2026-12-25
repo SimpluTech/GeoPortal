@@ -29,12 +29,11 @@ public class GeoPortalDbContext : DbContext
             job.Property(value => value.FailureCode).HasMaxLength(64);
             job.ToTable(table =>
             {
-                // Until a real processor exists even a pre-M4.1 Worker must fail closed.
+                // M4.2: genuine jobs may be queued, leased and failed, but never completed or given output.
                 table.HasCheckConstraint("CK_ConversionJobs_Kind",
                     """
                     "Kind" = 0 OR ("Kind" = 1 AND "SourceFormat" = 'geojson' AND "TargetFormat" = 'dxf'
-                        AND "Status" = 1 AND "AttemptCount" = 0 AND "LeaseToken" IS NULL
-                        AND "OutputFilePath" IS NULL AND "FinishedAt" IS NULL)
+                        AND "Status" IN (1, 2, 4) AND "OutputFilePath" IS NULL)
                     """);
                 table.HasCheckConstraint("CK_ConversionJobs_AttemptCount",
                     """ "AttemptCount" >= 0 """);

@@ -8,7 +8,7 @@ The public repository is [SimpluTech/GeoPortal](https://github.com/SimpluTech/Ge
 
 ## Baseline and current state
 
-[M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending. Only synthetic jobs can produce JSON manifests. This changes the earlier authentication-first roadmap. Later milestones require owner approval.
+[M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending unless an isolated Development Worker explicitly opts in. [M4.2](docs/milestones/M4.2-safe-worker-execution.md) then validates the managed bytes and ends each genuine job as Failed, with a validation code or `native_conversion_unavailable`. It writes no DXF or output. Only synthetic jobs can produce JSON manifests. This changes the earlier authentication-first roadmap. Later milestones require owner approval.
 
 The current released baseline is the [v0.4 prerelease](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4) at `de1d365657d011fe21b806921e9512b1cae7d724`. The previous baseline was the [v0.3.2 prerelease](https://github.com/SimpluTech/GeoPortal/releases/tag/v0.3.2) at `0323032aab9a376fd4abb8fec490303057e16cc3`. Its [master verification](https://github.com/SimpluTech/GeoPortal/actions/runs/47529328614) built all eight projects, passed 43 unit and 14 integration tests with no failures or skips, and passed the enforced audit. The original foundation baseline was master at `064dfc6`. Historical milestones are v0.1 service layer, v0.2 file storage abstraction and v0.3 multipart upload pipeline. The historical v0.1 tag was restored from the verified Windows bundle in M0.5B. The v0.2 and v0.3 tags were preserved.
 

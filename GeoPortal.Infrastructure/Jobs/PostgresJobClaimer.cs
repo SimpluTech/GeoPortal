@@ -17,13 +17,13 @@ internal sealed class PostgresJobClaimer(
 {
     private const int CommandTimeoutSeconds = 5;
 
-    // This adapter serves only the synthetic Worker. Exclude genuine jobs before locking.
+    // Kinds outside the opted-in set are excluded before locking. The default set is synthetic only (Kind 0).
     private const string ClaimSql = """
         WITH candidate AS (
             SELECT "Id"
             FROM "ConversionJobs"
             WHERE "Status" = 1
-              AND "Kind" = 0
+              AND "Kind" = ANY(@kinds)
               AND "AttemptCount" < @attemptLimit
               AND COALESCE("NextAttemptAt", "CreatedAt") <= statement_timestamp()
             ORDER BY COALESCE("NextAttemptAt", "CreatedAt"), "CreatedAt", "Id"
@@ -72,6 +72,7 @@ internal sealed class PostgresJobClaimer(
         await using var command = new NpgsqlCommand(ClaimSql, connection,
             (NpgsqlTransaction)transaction.GetDbTransaction()) { CommandTimeout = CommandTimeoutSeconds };
         command.Parameters.AddWithValue("attemptLimit", options.Value.MaximumAttempts);
+        command.Parameters.AddWithValue("kinds", options.Value.ClaimGeoJsonDxf ? new[] { 0, 1 } : new[] { 0 });
         command.Parameters.AddWithValue("leaseSeconds", options.Value.LeaseSeconds);
         command.Parameters.AddWithValue("token", Guid.NewGuid());
 

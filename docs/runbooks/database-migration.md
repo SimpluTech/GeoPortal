@@ -55,3 +55,7 @@ A subsequent `up -d --wait db` reuses the volume. Keep development backups separ
 ## [M4.1 job classification](../milestones/M4.1-dxf-job-contract.md)
 
 Stop old hosts before applying 20261216230945_ConversionJobKind. All previous jobs default to synthetic. Downgrade is blocked while any genuine job exists. Keep the upgraded schema and preserve the rows if this occurs.
+
+## [M4.2 genuine job processing](../milestones/M4.2-safe-worker-execution.md)
+
+Stop all old API and Worker binaries before applying `ConversionJobKindProcessing`. It replaces the Kind check so a genuine row may be Pending, Processing or Failed, must stay geojson to dxf and may never be Completed or have an output path. After it, an unfiltered pre-M4.1 claim query could lease a genuine row, so do not run mixed versions. Downgrade takes an exclusive lock and is refused while any genuine row has been leased, retried or finished. Apply it only to disposable synthetic databases in this milestone.

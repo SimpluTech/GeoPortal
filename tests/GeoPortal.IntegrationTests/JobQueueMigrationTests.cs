@@ -118,8 +118,9 @@ public sealed class JobQueueMigrationTests(DatabaseFixture fixture, ITestOutputH
         {
             Assert.False(context.Database.HasPendingModelChanges());
             var migrations = (await context.Database.GetAppliedMigrationsAsync(token)).ToArray();
-            Assert.EndsWith("_ConversionJobQueueClaims", migrations[^2]);
-            Assert.EndsWith("_ConversionJobKind", migrations[^1]);
+            Assert.EndsWith("_ConversionJobQueueClaims", migrations[^3]);
+            Assert.EndsWith("_ConversionJobKind", migrations[^2]);
+            Assert.EndsWith("_ConversionJobKindProcessing", migrations[^1]);
         }
 
         await using (var seed = new NpgsqlCommand(
