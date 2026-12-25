@@ -63,7 +63,7 @@ Future milestones remain subject to review and approval.
 |---|---|
 | v0.4 | Background job processing |
 | v0.5 | GeoJSON processing |
-| v0.6 | Authentication and authorisation |
+| v0.6 | [M4.1](M4.1-dxf-job-contract.md) GeoJSON → DXF registration only. Reorders the authentication and authorisation roadmap. Later work requires approval |
 | v0.7 | GDAL integration |
 | v0.8 | Spatial data platform |
 | v0.9 | Web application and deployment |

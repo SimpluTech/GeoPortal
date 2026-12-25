@@ -5,6 +5,8 @@ namespace GeoPortal.Domain.Entities;
 
 public class ConversionJob : BaseEntity
 {
+    public ConversionJobKind Kind { get; set; }
+
     public string SourceFormat { get; set; } = string.Empty;
 
     public string TargetFormat { get; set; } = string.Empty;

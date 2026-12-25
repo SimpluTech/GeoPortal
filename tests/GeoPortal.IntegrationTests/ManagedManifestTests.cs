@@ -291,7 +291,7 @@ public sealed class ManagedManifestTests(DatabaseFixture fixture, ITestOutputHel
             Assert.Null(old.OutputFilePath);
             var orphan = new PrivateJobOutput(Owner(old));
             await AssertManifestAsync(files.Path, orphan, new(old.Id, old.UploadedFileId, old.SourceFormat,
-                old.TargetFormat, old.AttemptCount, old.LeaseToken!.Value, old.LeaseExpiresAt!.Value), token);
+                old.TargetFormat, old.AttemptCount, old.LeaseToken!.Value, old.LeaseExpiresAt!.Value, old.Kind), token);
 
             using var successor = ManifestTestHost.Build(connection, files.Path);
             await successor.StartAsync(token);

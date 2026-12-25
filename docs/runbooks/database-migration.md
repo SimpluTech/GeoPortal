@@ -51,3 +51,7 @@ docker compose --project-name geoportal --env-file .env stop db
 ```
 
 A subsequent `up -d --wait db` reuses the volume. Keep development backups separate from Git. A database backup alone does not capture uploaded file bytes. See [recovery and backup](recovery-and-backup.md). The historical SQL Server source and migrations remain available through `git show v0.3-upload-pipeline:<path>` or a separate checkout of that tag. The Windows database and files are preserved independently.
+
+## [M4.1 job classification](../milestones/M4.1-dxf-job-contract.md)
+
+Stop old hosts before applying 20261216230945_ConversionJobKind. All previous jobs default to synthetic. Downgrade is blocked while any genuine job exists. Keep the upgraded schema and preserve the rows if this occurs.

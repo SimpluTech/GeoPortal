@@ -10,7 +10,19 @@ public sealed class DevelopmentManifestProcessorTests
 {
     private static readonly byte[] Content = "synthetic test stream"u8.ToArray();
     private static readonly ConversionJobClaim Claim =
-        new(Guid.NewGuid(), Guid.NewGuid(), "geojson", "dxf", 1, Guid.NewGuid(), DateTime.UtcNow.AddMinutes(1));
+        new(Guid.NewGuid(), Guid.NewGuid(), "geojson", "dxf", 1, Guid.NewGuid(), DateTime.UtcNow.AddMinutes(1),
+            GeoPortal.Domain.Enums.ConversionJobKind.SyntheticManifest);
+
+    [Fact]
+    public async Task Genuine_job_is_rejected_before_reading_or_writing()
+    {
+        var output = new CapturingOutput();
+        var processor = new DevelopmentManifestProcessor(new Input(Stream.Null), output, new());
+        var claim = Claim with { Kind = GeoPortal.Domain.Enums.ConversionJobKind.GeoJsonDxfDegreesV1 };
+        var result = await processor.ProcessAsync(claim, CancellationToken.None);
+        Assert.Equal(new ProcessingResult(ProcessingOutcome.PermanentFailure, "unsupported_job_kind"), result);
+        Assert.Null(output.Bytes);
+    }
 
     [Fact]
     public async Task Manifest_contains_only_bounded_metadata_and_an_independent_digest()

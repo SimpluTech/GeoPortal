@@ -1,3 +1,4 @@
+using GeoPortal.Domain.Enums;
 using System.Security.Cryptography;
 using System.Text.Json;
 using GeoPortal.Application.Dtos.ConversionJobs;
@@ -12,6 +13,9 @@ public sealed class DevelopmentManifestProcessor(
     {
         try
         {
+            if (claim.Kind != ConversionJobKind.SyntheticManifest)
+                return new(ProcessingOutcome.PermanentFailure, "unsupported_job_kind");
+
             if (!SafeFormat(claim.SourceFormat) || !SafeFormat(claim.TargetFormat))
                 return new(ProcessingOutcome.PermanentFailure, "invalid_format_metadata");
 

@@ -212,7 +212,7 @@ Candidate tools include:
 
 ### Decision
 
-Authentication and authorisation are planned for v0.6. Token and identity choices remain pending.
+[M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending. Only synthetic jobs can produce JSON manifests. General authentication and authorisation move later in the proposed sequence and remain necessary for external use.
 
 ### Why
 
@@ -236,7 +236,7 @@ Adding it before the platform grows significantly reduces future rework.
 | v0.3.2 | Architecture cleanup |
 | v0.4 | Background job processing |
 | v0.5 | GeoJSON processing |
-| v0.6 | Authentication and authorisation |
+| v0.6 | Local GeoJSON → DXF job contract. Only M4.1 authorised |
 | v0.7 | GDAL integration |
 | v0.8 | Spatial data platform |
 | v0.9 | Web application and deployment |

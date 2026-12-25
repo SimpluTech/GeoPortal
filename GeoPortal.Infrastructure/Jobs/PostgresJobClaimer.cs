@@ -17,11 +17,13 @@ internal sealed class PostgresJobClaimer(
 {
     private const int CommandTimeoutSeconds = 5;
 
+    // This adapter serves only the synthetic Worker. Exclude genuine jobs before locking.
     private const string ClaimSql = """
         WITH candidate AS (
             SELECT "Id"
             FROM "ConversionJobs"
             WHERE "Status" = 1
+              AND "Kind" = 0
               AND "AttemptCount" < @attemptLimit
               AND COALESCE("NextAttemptAt", "CreatedAt") <= statement_timestamp()
             ORDER BY COALESCE("NextAttemptAt", "CreatedAt"), "CreatedAt", "Id"
@@ -38,7 +40,7 @@ internal sealed class PostgresJobClaimer(
         FROM candidate
         WHERE job."Id" = candidate."Id"
         RETURNING job."Id", job."UploadedFileId", job."SourceFormat", job."TargetFormat",
-                  job."AttemptCount", job."LeaseToken", job."LeaseExpiresAt"
+                  job."AttemptCount", job."LeaseToken", job."LeaseExpiresAt", job."Kind"
         """;
 
     public async Task<ConversionJobClaim?> TryClaimAsync(CancellationToken cancellationToken)
@@ -80,7 +82,7 @@ internal sealed class PostgresJobClaimer(
                 return (null, null);
 
             claim = new ConversionJobClaim(row.GetGuid(0), row.GetGuid(1), row.GetString(2), row.GetString(3),
-                row.GetInt32(4), row.GetGuid(5), row.GetDateTime(6));
+                row.GetInt32(4), row.GetGuid(5), row.GetDateTime(6), (GeoPortal.Domain.Enums.ConversionJobKind)row.GetInt32(7));
         }
 
         cancellationToken.ThrowIfCancellationRequested();

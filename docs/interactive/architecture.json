@@ -1,8 +1,8 @@
 {
   "meta": {
     "release": "v0.4",
-    "current": "v0.5 · Web infrastructure proof passed (owner report), instance stopped",
-    "updated": "2026-12-16",
+    "current": "v0.6 · M4.1 local DXF registration only",
+    "updated": "2026-12-17",
     "repository": "https://github.com/SimpluTech/GeoPortal",
     "releaseUrl": "https://github.com/SimpluTech/GeoPortal/releases/tag/v0.4",
     "ci": "https://github.com/SimpluTech/GeoPortal/actions/runs/47697792300",
@@ -27,13 +27,15 @@
       "purpose": "Entities, common identifiers and status enums",
       "classes": "BaseEntity; Customer; Project; UploadedFile; ConversionJob; Licence",
       "di": "No container registrations.",
-      "implemented": "Domain models and defaults.",
+      "implemented": "Job kind, supported pairs and 16 MiB GeoJSON eligibility alongside the existing entities.",
       "limitations": "No execution state machine or spatial properties.",
       "planned": "Retain domain boundaries.",
       "sources": [
         "GeoPortal.Domain/GeoPortal.Domain.csproj",
         "GeoPortal.Domain/Common/BaseEntity.cs",
-        "GeoPortal.Domain/Entities/ConversionJob.cs"
+        "GeoPortal.Domain/Entities/ConversionJob.cs",
+        "GeoPortal.Domain/ConversionPolicy.cs",
+        "GeoPortal.Domain/Enums/ConversionJobKind.cs"
       ],
       "dependencies": []
     },
@@ -44,7 +46,7 @@
       "classes": "ICustomerService; IProjectService; IUploadedFileService; IConversionJobService; IFileStorageService; UploadOptions",
       "di": "Contracts are bound by hosts.",
       "implemented": "Defines request and response shapes, including the customer compatibility DTO, cancellation-aware contracts and upload policy. Immutable Worker-facing claim contract.",
-      "limitations": "Worker claim and execution contracts await separate design.",
+      "limitations": "Genuine DXF processing is pending.",
       "planned": "Keep processing contracts scoped to approved v0.4 use cases.",
       "sources": [
         "GeoPortal.Application/GeoPortal.Application.csproj",
@@ -67,7 +69,7 @@
       "classes": "GeoPortalDbContext; CustomerService; ProjectService; UploadedFileService; ConversionJobService; LocalFileStorageService; PostgresJobClaimer",
       "di": "Database and storage extension methods; API registers use-case services scoped.",
       "implemented": "Cancellable queries and writes, explicit migration, managed relative keys and compensation. Atomic claim persistence and lease metadata are implemented for isolated testing. Applies guarded renewal, retry, terminal transitions and expiry recovery. Opens managed input, places private JSON and atomically publishes a guarded result pointer.",
-      "limitations": "The input probe returns a boolean. The claim adapter is not registered by the Worker.",
+      "limitations": "The synthetic Worker can only claim kind 0. The input probe checks availability and size.",
       "planned": "Real GIS conversion and public outputs remain outside M2.4.",
       "sources": [
         "GeoPortal.Infrastructure/GeoPortal.Infrastructure.csproj",
@@ -116,7 +118,7 @@
       "purpose": "Separate hosted process",
       "classes": "Worker; IFileStorageService; QueueWorker (opt-in)",
       "di": "Registers shared storage and AddHostedService<Worker>.",
-      "implemented": "Default heartbeat and explicitly activated synthetic development manifest processing.",
+      "implemented": "Heartbeat or opt-in synthetic manifests. Genuine jobs stay Pending.",
       "limitations": "Development opt-in and isolated database required. No GIS conversion or public download.",
       "planned": "Compatibility walkthrough and operational release verification.",
       "sources": [
@@ -166,7 +168,8 @@
         "tests/GeoPortal.UnitTests/GeoPortal.UnitTests.csproj",
         "tests/GeoPortal.UnitTests/UploadPolicyTests.cs",
         "tests/GeoPortal.UnitTests/LocalFileStorageTests.cs",
-        "tests/GeoPortal.UnitTests/DatabaseAvailabilityTests.cs"
+        "tests/GeoPortal.UnitTests/DatabaseAvailabilityTests.cs",
+        "tests/GeoPortal.UnitTests/ConversionPolicyTests.cs"
       ],
       "dependencies": [
         "infrastructure"
@@ -189,7 +192,8 @@
         "tests/GeoPortal.IntegrationTests/UploadRecoveryTests.cs",
         "tests/GeoPortal.IntegrationTests/RequestCancellationTests.cs",
         "tests/GeoPortal.IntegrationTests/QueueWorkerTests.cs",
-        "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs"
+        "tests/GeoPortal.IntegrationTests/JobLifecycleTests.cs",
+        "tests/GeoPortal.IntegrationTests/DxfRegistrationTests.cs"
       ],
       "dependencies": [
         "api",
@@ -934,11 +938,11 @@
           "symbol": "ConversionJobService.CreateAsync",
           "input": "Validated DTO",
           "output": "201 Pending response and Location",
-          "validation": "Managed file must exist with matching size. Check cancellation before and after the synchronous probe.",
-          "database": "Read upload and save Pending job; no processing",
-          "errors": "404 missing row; 409 for unavailable, missing, invalid or legacy bytes.",
+          "validation": "Check normalised format pair, DXF size and managed file availability.",
+          "database": "Insert Pending with server-selected kind.",
+          "errors": "400 invalid or unsupported, 404 absent row, 409 unavailable bytes, 413 oversized DXF source.",
           "reference": "GeoPortal.Infrastructure/Services/ConversionJobService.cs",
-          "tests": "tests/GeoPortal.IntegrationTests/ApiContractTests.cs"
+          "tests": "tests/GeoPortal.IntegrationTests/DxfRegistrationTests.cs"
         }
       ]
     },
@@ -1449,8 +1453,8 @@
           "input": "Break at jobs.CreateAsync with the upload ID and requested format.",
           "output": "201 and Location after saving a Pending job.",
           "validation": "Managed upload and request validation.",
-          "database": "The service inserts Pending, attempt 0.",
-          "errors": "400, 404 and 409 remain available.",
+          "database": "Only synthetic kind 0 proceeds to the manifest Worker.",
+          "errors": "400, 404, 409 or 413.",
           "reference": "GeoPortal.Api/Controllers/ConversionJobsController.cs",
           "tests": "tests/GeoPortal.IntegrationTests/ManifestCompatibilityTests.cs"
         },
@@ -1460,7 +1464,7 @@
           "symbol": "PostgresJobClaimer.TryClaimAsync",
           "input": "Break at the return after ConfirmAsync. Inspect claim and confirmed.",
           "output": "A confirmed claim bearing an attempt, lease token and expiry.",
-          "validation": "Claim confirmation checks durable ownership.",
+          "validation": "Filter synthetic jobs before locking and confirm live ownership after commit.",
           "database": "Processing and a live lease after commit.",
           "errors": "No claim proceeds without confirmation.",
           "reference": "GeoPortal.Infrastructure/Jobs/PostgresJobClaimer.cs",
@@ -1914,7 +1918,8 @@
           "status": 1,
           "outputFilePath": null,
           "errorMessage": null,
-          "createdAt": "2026-12-04T12:00:00Z"
+          "createdAt": "2026-12-04T12:00:00Z",
+          "kind": "SyntheticManifest"
         }
       ]
     },
@@ -1945,7 +1950,8 @@
         "status": 1,
         "outputFilePath": null,
         "errorMessage": null,
-        "createdAt": "2026-12-04T12:00:00Z"
+        "createdAt": "2026-12-04T12:00:00Z",
+        "kind": "SyntheticManifest"
       }
     },
     {
@@ -1976,7 +1982,8 @@
           "status": 1,
           "outputFilePath": null,
           "errorMessage": null,
-          "createdAt": "2026-12-04T12:00:00Z"
+          "createdAt": "2026-12-04T12:00:00Z",
+          "kind": "SyntheticManifest"
         }
       ]
     },
@@ -2100,14 +2107,15 @@
       "purpose": "Register Pending job",
       "request": "CreateConversionJobDto",
       "response": "ConversionJobResponseDto and Location",
-      "validation": "Nonempty upload GUID and target identifier ≤16; physical file must match recorded size; missing and unavailable storage produce the same 409",
-      "status": "201, 400, 404, 409, 500, 503",
+      "validation": "Managed GeoJSON to DXF up to 16 MiB or legacy GeoJSON to GPKG manifest. Unsupported pairs return 400.",
+      "status": "201, 400, 404, 409, 413, 500, 503",
       "controller": "ConversionJobsController",
       "service": "IConversionJobService → ConversionJobService",
       "entities": "ConversionJobs, UploadedFiles",
-      "tests": "tests/GeoPortal.IntegrationTests/ApiContractTests.cs",
+      "tests": "tests/GeoPortal.IntegrationTests/DxfRegistrationTests.cs",
       "sources": [
-        "GeoPortal.Api/Controllers/ConversionJobsController.cs"
+        "GeoPortal.Api/Controllers/ConversionJobsController.cs",
+        "docs/milestones/M4.1-dxf-job-contract.md"
       ],
       "exampleRequest": "POST /api/conversion-jobs\n{\n  \"uploadedFileId\": \"33333333-3333-4333-8333-333333333333\",\n  \"targetFormat\": \"gpkg\"\n}",
       "exampleResponse": {
@@ -2119,7 +2127,8 @@
         "status": 1,
         "outputFilePath": null,
         "errorMessage": null,
-        "createdAt": "2026-12-04T12:00:00Z"
+        "createdAt": "2026-12-04T12:00:00Z",
+        "kind": "SyntheticManifest"
       }
     },
     {
@@ -2199,7 +2208,7 @@
   ],
   "database": {
     "title": "PostgreSQL schema",
-    "description": "PostgreSQL 18 / PostGIS 3.7 development target. EF Core 10 uses Npgsql with NetTopologySuite configured. The initial migration registers PostGIS and creates five non-spatial tables. EF writes migration ID 20261203120825_InitialPostgreSql to __EFMigrationsHistory (verified product version 10.0.9). Each foreign key is indexed. Cascade deletion applies to database rows; stored bytes have a separate lifecycle. The M2.2 additive migration introduces queue metadata and partial indexes for due Pending and expired Processing jobs.",
+    "description": "PostgreSQL 18 / PostGIS 3.7 development target. EF Core 10 uses Npgsql with NetTopologySuite configured. The initial migration registers PostGIS and creates five non-spatial tables. EF writes migration ID 20261203120825_InitialPostgreSql to __EFMigrationsHistory (verified product version 10.0.9). Each foreign key is indexed. Cascade deletion applies to database rows; stored bytes have a separate lifecycle. The M2.2 additive migration introduces queue metadata and partial indexes for due Pending and expired Processing jobs. M4.1 adds Kind with a synthetic default and a Pending-only guard for genuine requests.",
     "sources": [
       "GeoPortal.Infrastructure/Data/GeoPortalDbContext.cs",
       "GeoPortal.Infrastructure/Data/DatabaseRegistration.cs",
@@ -2471,6 +2480,13 @@
             "key": "PK"
           },
           {
+            "name": "Kind",
+            "type": "ConversionJobKind",
+            "sql": "integer",
+            "nullable": false,
+            "key": ""
+          },
+          {
             "name": "SourceFormat",
             "type": "string",
             "sql": "text",
@@ -2573,7 +2589,8 @@
           "GeoPortal.Domain/Entities/ConversionJob.cs",
           "GeoPortal.Domain/Common/BaseEntity.cs",
           "GeoPortal.Infrastructure/Migrations/20261203120825_InitialPostgreSql.cs",
-          "GeoPortal.Infrastructure/Migrations/20261205144357_ConversionJobQueueClaims.cs"
+          "GeoPortal.Infrastructure/Migrations/20261205144357_ConversionJobQueueClaims.cs",
+          "GeoPortal.Infrastructure/Migrations/20261216230945_ConversionJobKind.cs"
         ]
       }
     ],
@@ -2947,19 +2964,21 @@
     },
     {
       "id": "v0.6",
-      "title": "Authentication and authorisation",
+      "title": "Local GeoJSON → DXF",
       "status": "Planned",
-      "objective": "Introduce identity and access boundaries",
-      "completed": "Roadmap entry recorded",
-      "remaining": "Separate scope and approval",
+      "objective": "Register genuine jobs safely before implementing conversion.",
+      "completed": "M4.1 local contract for review.",
+      "remaining": "The earlier authentication roadmap is deferred. Later implementation requires approval.",
       "decisions": [
         "ADR-010",
-        "ADR-013"
+        "ADR-016",
+        "ADR-017"
       ],
-      "acceptance": "Acceptance criteria to be defined when authorised",
-      "evidence": "No implementation verification recorded",
+      "acceptance": "Genuine jobs remain Pending and cannot produce synthetic results.",
+      "evidence": "See M4.1 for the local registration and migration checks.",
       "sources": [
-        "docs/milestones/README.md"
+        "docs/milestones/README.md",
+        "docs/milestones/M4.1-dxf-job-contract.md"
       ]
     },
     {
@@ -3478,6 +3497,27 @@
         "GeoPortal.Web/Pilot.cs",
         "deploy/pilot/geoportal.service",
         "tests/GeoPortal.IntegrationTests/PilotTests.cs"
+      ]
+    },
+    {
+      "id": "m4.1",
+      "title": "GeoJSON → DXF job contract",
+      "status": "In review",
+      "objective": "Register genuine jobs safely before implementing conversion.",
+      "completed": "M4.1 local contract for review.",
+      "remaining": "The earlier authentication roadmap is deferred. Later implementation requires approval.",
+      "decisions": [
+        "ADR-010",
+        "ADR-016",
+        "ADR-017"
+      ],
+      "acceptance": "Genuine jobs remain Pending and cannot produce synthetic results.",
+      "evidence": "See M4.1 for the local registration and migration checks.",
+      "sources": [
+        "docs/milestones/M4.1-dxf-job-contract.md",
+        "GeoPortal.Infrastructure/Migrations/20261216230945_ConversionJobKind.cs",
+        "tests/GeoPortal.IntegrationTests/DxfRegistrationTests.cs",
+        "tests/GeoPortal.IntegrationTests/DxfIsolationTests.cs"
       ]
     }
   ],

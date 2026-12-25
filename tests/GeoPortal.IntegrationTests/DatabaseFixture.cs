@@ -90,10 +90,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return settings;
     }
 
-    public async Task<TestApplication> CreateApplicationAsync(IInterceptor? interceptor = null)
+    public async Task<TestApplication> CreateApplicationAsync(IInterceptor? interceptor = null, int maxFileBytes = 128)
     {
         var settings = await CreateDatabaseAsync();
-        var application = new TestApplication(settings, interceptor);
+        var application = new TestApplication(settings, interceptor, maxFileBytes);
         try
         {
             await using var scope = application.Services.CreateAsyncScope();
@@ -102,7 +102,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             var isolated = new NpgsqlConnectionStringBuilder(settings);
             Assert.Equal((isolated.Host, isolated.Port, isolated.Database, isolated.Username),
                 (configured.Host, configured.Port, configured.Database, configured.Username));
-            Assert.Equal(128, scope.ServiceProvider.GetRequiredService<GeoPortal.Application.Options.UploadOptions>().MaxFileBytes);
+            Assert.Equal(maxFileBytes, scope.ServiceProvider.GetRequiredService<GeoPortal.Application.Options.UploadOptions>().MaxFileBytes);
             var storage = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeoPortal.Application.Options.StorageOptions>>();
             Assert.Equal(application.StorageRoot, storage.Value.UploadRootPath);
             return application;
@@ -153,7 +153,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public Task DisposeAsync() => _container.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(45));
 }
 
-public sealed class TestApplication(string connection, IInterceptor? interceptor) : WebApplicationFactory<Program>
+public sealed class TestApplication(string connection, IInterceptor? interceptor, int maxFileBytes = 128) : WebApplicationFactory<Program>
 {
     private readonly DirectoryInfo _storage = Directory.CreateTempSubdirectory("geoportal-integration-");
     private readonly IInterceptor? _interceptor = interceptor;
@@ -165,7 +165,7 @@ public sealed class TestApplication(string connection, IInterceptor? interceptor
     {
         ["ConnectionStrings:DefaultConnection"] = connection,
         ["Storage:UploadRootPath"] = StorageRoot,
-        ["Uploads:MaxFileBytes"] = "128",
+        ["Uploads:MaxFileBytes"] = maxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
         ["Uploads:AllowedExtensions:0"] = ".geojson",
         ["Uploads:AllowedExtensions:1"] = ".gpkg",
         ["Uploads:AllowedExtensions:2"] = ".dxf"

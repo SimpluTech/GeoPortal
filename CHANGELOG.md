@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending. Only synthetic jobs can produce JSON manifests. A guarded migration distinguishes legacy jobs from genuine requests.
+
 - [M3.5C](docs/milestones/M3.5c-aws-oidc-pilot-preparation.md) requires persistent certificate-protected keys outside Development. The local follow-up rejects reuse of the TLS key for Data Protection. The owner reports successful v0.5 Lightsail deployment and production verification for Web. The instance is retained stopped. This was an infrastructure proof only. External client access and live guest acceptance remain unverified.
 
 - [M3.5B](docs/milestones/M3.5b-restricted-client-pilot.md) requires configured OpenID Connect and private TLS for non-Development Web startup and adds same-origin validation for invited users.

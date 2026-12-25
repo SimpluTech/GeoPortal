@@ -47,6 +47,11 @@ namespace GeoPortal.Infrastructure.Migrations
                     b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("LeaseExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -85,6 +90,8 @@ namespace GeoPortal.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_ConversionJobs_AttemptCount", " \"AttemptCount\" >= 0 ");
 
                             t.HasCheckConstraint("CK_ConversionJobs_FailureCode", " \"FailureCode\" ~ '^[a-z][a-z0-9_]{0,63}$' ");
+
+                            t.HasCheckConstraint("CK_ConversionJobs_Kind", "\"Kind\" = 0 OR (\"Kind\" = 1 AND \"SourceFormat\" = 'geojson' AND \"TargetFormat\" = 'dxf'\n    AND \"Status\" = 1 AND \"AttemptCount\" = 0 AND \"LeaseToken\" IS NULL\n    AND \"OutputFilePath\" IS NULL AND \"FinishedAt\" IS NULL)");
 
                             t.HasCheckConstraint("CK_ConversionJobs_LeasePair", "(\"LeaseToken\" IS NULL) = (\"LeaseExpiresAt\" IS NULL)");
                         });

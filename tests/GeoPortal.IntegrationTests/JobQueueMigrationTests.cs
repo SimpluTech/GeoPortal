@@ -43,6 +43,7 @@ public sealed class JobQueueMigrationTests(DatabaseFixture fixture, ITestOutputH
                 Assert.Equal("synthetic historical error", job.ErrorMessage);
                 Assert.Equal("geojson", job.SourceFormat);
                 Assert.Equal("gpkg", job.TargetFormat);
+                Assert.Equal(ConversionJobKind.SyntheticManifest, job.Kind);
                 Assert.Equal(0, job.AttemptCount);
                 Assert.Null(job.NextAttemptAt);
                 Assert.Null(job.LeaseToken);
@@ -65,11 +66,32 @@ public sealed class JobQueueMigrationTests(DatabaseFixture fixture, ITestOutputH
             """
             SELECT count(*) FROM information_schema.columns
             WHERE table_name = 'ConversionJobs'
-              AND column_name IN ('AttemptCount', 'NextAttemptAt', 'LeaseToken', 'LeaseExpiresAt', 'FinishedAt', 'FailureCode')
+              AND column_name IN ('Kind', 'AttemptCount', 'NextAttemptAt', 'LeaseToken', 'LeaseExpiresAt', 'FinishedAt', 'FailureCode')
             """, token));
         Assert.Equal(0L, await ScalarAsync(sql,
             """SELECT count(*) FROM pg_indexes WHERE indexname IN ('IX_ConversionJobs_PendingDue', 'IX_ConversionJobs_ProcessingExpiry')""",
             token));
+    }
+
+    [Fact]
+    public async Task Historical_dxf_target_remains_synthetic_after_upgrade_from_the_queue_schema()
+    {
+        var connection = await fixture.CreateDatabaseAsync("20261205144357_ConversionJobQueueClaims");
+        var upload = await SeedAsync(connection);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var token = deadline.Token;
+        await using var sql = await OpenAsync(connection, token);
+        await InsertReleasedJobAsync(sql, upload, 3, token);
+        await using var update = new NpgsqlCommand("""UPDATE "ConversionJobs" SET "TargetFormat" = 'dxf'""", sql);
+        Assert.Equal(1, await update.ExecuteNonQueryAsync(token));
+
+        await using var context = Context(connection);
+        await context.Database.MigrateAsync(token);
+        var row = await context.ConversionJobs.SingleAsync(token);
+        Assert.Equal(ConversionJobKind.SyntheticManifest, row.Kind);
+        Assert.Equal("dxf", row.TargetFormat);
+        Assert.Equal(ConversionJobStatus.Completed, row.Status);
+        Assert.Equal("legacy/result", row.OutputFilePath);
     }
 
     [Fact]
@@ -82,6 +104,10 @@ public sealed class JobQueueMigrationTests(DatabaseFixture fixture, ITestOutputH
         await using var sql = await OpenAsync(connection, token);
         await InsertReleasedJobAsync(sql, upload, 1, token);
 
+        await RejectConstraintAsync(sql, """UPDATE "ConversionJobs" SET "Kind" = 2""",
+            "CK_ConversionJobs_Kind", token);
+        await RejectConstraintAsync(sql, """UPDATE "ConversionJobs" SET "Kind" = 1, "OutputFilePath" = NULL""",
+            "CK_ConversionJobs_Kind", token);
         await RejectConstraintAsync(sql, """UPDATE "ConversionJobs" SET "AttemptCount" = -1""",
             "CK_ConversionJobs_AttemptCount", token);
         await RejectConstraintAsync(sql, """UPDATE "ConversionJobs" SET "LeaseToken" = gen_random_uuid()""",
@@ -91,7 +117,9 @@ public sealed class JobQueueMigrationTests(DatabaseFixture fixture, ITestOutputH
         await using (var context = Context(connection))
         {
             Assert.False(context.Database.HasPendingModelChanges());
-            Assert.EndsWith("_ConversionJobQueueClaims", (await context.Database.GetAppliedMigrationsAsync(token)).Last());
+            var migrations = (await context.Database.GetAppliedMigrationsAsync(token)).ToArray();
+            Assert.EndsWith("_ConversionJobQueueClaims", migrations[^2]);
+            Assert.EndsWith("_ConversionJobKind", migrations[^1]);
         }
 
         await using (var seed = new NpgsqlCommand(

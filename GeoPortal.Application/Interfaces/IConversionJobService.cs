@@ -10,6 +10,6 @@ public interface IConversionJobService
 
     Task<List<ConversionJobResponseDto>?> GetByUploadedFileIdAsync(Guid uploadedFileId, CancellationToken cancellationToken = default);
 
-    Task<(ConversionJobResponseDto? Job, bool UploadFound)> CreateAsync(
+    Task<JobRegistration> CreateAsync(
         CreateConversionJobDto dto, CancellationToken cancellationToken);
 }

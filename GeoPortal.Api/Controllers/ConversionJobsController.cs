@@ -31,14 +31,21 @@ public class ConversionJobsController(IConversionJobService jobs) : ControllerBa
         if (dto.UploadedFileId == Guid.Empty)
             return Problem(statusCode: 400, detail: "An uploaded file identifier is required.");
 
-        var (job, uploadFound) = await jobs.CreateAsync(dto, cancellationToken);
-        if (!uploadFound)
-            return Problem(statusCode: 404, detail: "Uploaded file not found.");
-
-        if (job is null)
-            return Problem(statusCode: 409, detail: "Upload the physical file through the multipart endpoint before creating a job.");
-
-        return CreatedAtAction(nameof(GetById), new { id = job.Id }, job);
+        var (job, error) = await jobs.CreateAsync(dto, cancellationToken);
+        return error switch
+        {
+            RegistrationError.UploadMissing => Problem(statusCode: 404, detail: "Uploaded file not found."),
+            RegistrationError.FileUnavailable => Problem(statusCode: 409,
+                detail: "Upload the physical file through the multipart endpoint before creating a job."),
+            RegistrationError.UnsupportedFormat => Problem(statusCode: 400,
+                detail: "Unsupported source and target format combination.",
+                extensions: new Dictionary<string, object?> { ["code"] = "unsupported_format" }),
+            RegistrationError.InputTooLarge => Problem(statusCode: 413,
+                detail: "GeoJSON to DXF accepts at most 16 MiB.",
+                extensions: new Dictionary<string, object?> { ["code"] = "input_limit" }),
+            null when job is not null => CreatedAtAction(nameof(GetById), new { id = job.Id }, job),
+            _ => throw new InvalidOperationException("Invalid job registration outcome.")
+        };
     }
 
     [HttpPatch("{id:guid}/status")]

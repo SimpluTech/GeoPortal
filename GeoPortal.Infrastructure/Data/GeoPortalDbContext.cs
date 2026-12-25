@@ -24,10 +24,18 @@ public class GeoPortalDbContext : DbContext
 
         modelBuilder.Entity<ConversionJob>(job =>
         {
+            job.Property(value => value.Kind).HasDefaultValue(GeoPortal.Domain.Enums.ConversionJobKind.SyntheticManifest);
             job.Property(value => value.AttemptCount).HasDefaultValue(0);
             job.Property(value => value.FailureCode).HasMaxLength(64);
             job.ToTable(table =>
             {
+                // Until a real processor exists even a pre-M4.1 Worker must fail closed.
+                table.HasCheckConstraint("CK_ConversionJobs_Kind",
+                    """
+                    "Kind" = 0 OR ("Kind" = 1 AND "SourceFormat" = 'geojson' AND "TargetFormat" = 'dxf'
+                        AND "Status" = 1 AND "AttemptCount" = 0 AND "LeaseToken" IS NULL
+                        AND "OutputFilePath" IS NULL AND "FinishedAt" IS NULL)
+                    """);
                 table.HasCheckConstraint("CK_ConversionJobs_AttemptCount",
                     """ "AttemptCount" >= 0 """);
                 table.HasCheckConstraint("CK_ConversionJobs_LeasePair",

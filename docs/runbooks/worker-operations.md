@@ -51,3 +51,7 @@ For the M2.5 isolated API and Worker, follow the [debugger walkthrough](backgrou
 Before upgrade or rollback, see the [candidate migration and rollback guidance](../publication/v0.4-draft.md). Keep the Worker disabled while inspecting any backlog or preparing a rollback.
 
 The [M3.2 toolchain checks](geojson-toolchain.md) are standalone. Real GeoJSON conversion remains unregistered.
+
+## [M4.1 job classification](../milestones/M4.1-dxf-job-contract.md)
+
+Use the matching schema and Worker together. Legacy Workers may stall on the new database guard. The manifest claim skips genuine jobs. Pending GeoJsonDxfDegreesV1 jobs with zero attempts are expected until a real processor is approved.
