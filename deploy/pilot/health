@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+origin=$(grep '^Pilot__Origin=' /etc/geoportal/pilot.env)
+host=${origin#Pilot__Origin=https://}
+[[ $host =~ ^[a-z0-9][a-z0-9.-]+[.][a-z]+$ && $host != *.invalid ]]
+status=$(curl -q --silent --show-error --noproxy '*' --max-time 5 \
+  --connect-to "$host:443:127.0.0.1:5230" -o /dev/null -w '%{http_code}' "https://$host/healthz")
+[[ $status == 204 ]]

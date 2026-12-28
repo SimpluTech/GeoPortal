@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- [M3.5C](docs/milestones/M3.5c-aws-oidc-pilot-preparation.md) requires persistent certificate-protected keys outside Development. The local follow-up rejects reuse of the TLS key for Data Protection. The owner reports successful v0.5 Lightsail deployment and production verification for Web. The instance is retained stopped. This was an infrastructure proof only. External client access and live guest acceptance remain unverified.
+
+- [M3.5B](docs/milestones/M3.5b-restricted-client-pilot.md) requires configured OpenID Connect and private TLS for non-Development Web startup and adds same-origin validation for invited users.
+
+- [M3.5A](docs/milestones/M3.5a-geojson-validation-feature.md) adds the local Check GeoJSON page, validation endpoint and downloadable reports for accepted and rejected files.
+
+- [M3.4D](docs/milestones/M3.4d-synthetic-handoff-fidelity.md) verifies synthetic single-layer GeoPackage fidelity in private staging. The Worker and API remain unchanged.
+- M3.3B0 records the approved GDAL image identity and the isolation controls still required before standalone conversion.
+- M3.2 adds standalone bounded GeoJSON structural validation and normalisation, plus Linux process and GDAL capability checks. Conversion and Worker activation remain planned.
+
 - v0.4 candidate adds atomic PostgreSQL claims, database-timed leases, bounded retries and fenced private result publication for an opt-in synthetic development manifest. The released HTTP contract is preserved. The additive migration must be applied explicitly. See the [proposed release notes](docs/publication/v0.4-draft.md).
 
 - M2.5 verifies the isolated development manifest through the released API contract and documents the debugger workflow. The owner observed expired lease recovery and verified the private manifest against the synthetic fixture. The owner accepted M2.5 on 6 December 2026.

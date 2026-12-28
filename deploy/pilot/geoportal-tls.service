@@ -1,0 +1,11 @@
+[Unit]
+Description=GeoPortal TLS pass-through
+After=geoportal.service
+
+[Service]
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=64 127.0.0.1:5230

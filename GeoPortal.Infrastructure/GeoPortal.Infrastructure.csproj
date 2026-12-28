@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="GeoPortal.IntegrationTests" />
     <ProjectReference Include="..\GeoPortal.Application\GeoPortal.Application.csproj" />
     <ProjectReference Include="..\GeoPortal.Domain\GeoPortal.Domain.csproj" />
   </ItemGroup>

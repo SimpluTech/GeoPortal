@@ -1,0 +1,38 @@
+@page "/check-geojson"
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Check GeoJSON</PageTitle>
+
+<geojson-check data-pilot="@(Environment.IsDevelopment() ? "no" : "yes")">
+    @if (!Environment.IsDevelopment())
+    {
+        <AntiforgeryToken />
+    }
+    <p class="text-uppercase fw-semibold small text-primary mb-1">@(Environment.IsDevelopment() ? "Local development · No sign-in" : "GeoPortal · Restricted pilot")</p>
+    <h1>Check GeoJSON</h1>
+    <p>Check the structure and 2D topology of a Feature or FeatureCollection.
+        Use one geometry type with longitude and latitude only.</p>
+    <section class="panel">
+        <label for="geo-file" class="form-label fw-semibold">GeoJSON file</label>
+        <input id="geo-file" class="form-control" type="file" accept=".geojson" aria-describedby="geo-help" />
+        <p id="geo-help" class="form-text">Up to 16 MiB. Validation sends your file to GeoPortal without saving it.</p>
+        <p id="selection" class="text-break"></p>
+        <div class="d-flex gap-2">
+            <button id="validate" type="button" class="btn btn-primary" disabled>Validate</button>
+            <button id="cancel" type="button" class="btn btn-outline-secondary" hidden>Cancel</button>
+        </div>
+        <p id="status" class="mt-3 mb-0" role="status" aria-live="polite"></p>
+    </section>
+    <section id="result" class="panel" hidden aria-labelledby="outcome">
+        <h2 id="outcome" class="h4"></h2>
+        <p id="summary"></p>
+        <dl>
+            <dt>Structure</dt>
+            <dd id="structure"></dd>
+            <dt>2D topology</dt>
+            <dd id="topology"></dd>
+        </dl>
+        <p id="scope" class="small text-secondary"></p>
+        <a id="download" class="btn btn-outline-primary" download="geojson-validation.json">Download JSON report</a>
+    </section>
+</geojson-check>
