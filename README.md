@@ -212,7 +212,7 @@ Candidate tools include:
 
 ### Decision
 
-[M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending unless an isolated Development Worker explicitly opts in. [M4.2](docs/milestones/M4.2-safe-worker-execution.md) then validates the managed bytes and ends each genuine job as Failed, with a validation code or `native_conversion_unavailable`. It writes no DXF or output. Only synthetic jobs can produce JSON manifests. General authentication and authorisation move later in the proposed sequence and remain necessary for external use.
+[M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending unless an isolated Development Worker explicitly opts in. [M4.2](docs/milestones/M4.2-safe-worker-execution.md) then validates the managed bytes and ends each genuine job as Failed, with a validation code or `native_conversion_unavailable`. It writes no DXF or output. Only synthetic jobs can produce JSON manifests. General authentication and authorisation move later in the proposed sequence and remain necessary for external use. Registration accepts only GeoJSON → DXF (genuine Kind 1) and GeoJSON → GPKG (Kind 0 synthetic). Any other pair returns `400 unsupported_format`, as the owner accepted on 27 December 2026. Historical jobs remain preserved and readable.
 
 ### Why
 

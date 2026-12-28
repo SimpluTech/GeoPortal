@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The owner accepted the narrower M4.1 registration contract on 27 December 2026. GeoJSON → DXF registers a genuine Kind 1 job, GeoJSON → GPKG keeps the Kind 0 synthetic behaviour, and any other pair returns `400 unsupported_format`. Existing historical jobs remain preserved and readable.
 - [M4.2](docs/milestones/M4.2-safe-worker-execution.md) adds an explicit opt-in (`JobClaims:ClaimGeoJsonDxf`, default off) for the isolated Development Worker to claim genuine GeoJSON → DXF jobs. Managed input is reopened and checked with the v0.5 rules. Each job ends Failed with a validation code or `native_conversion_unavailable`. No DXF, manifest or output is written. Migration `ConversionJobKindProcessing` relaxes the M4.1 check so genuine rows can be leased and failed, never completed or given output. Stop older API and Worker binaries before applying it. Kind 0 behaviour is unchanged.
 
 - [M4.1](docs/milestones/M4.1-dxf-job-contract.md) registers local GeoJSON → DXF requests up to 16 MiB. They stay Pending. Only synthetic jobs can produce JSON manifests. A guarded migration distinguishes legacy jobs from genuine requests.

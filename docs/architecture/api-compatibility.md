@@ -13,7 +13,7 @@ GeoPortal development is loopback only. Customer ownership and authentication ar
 
 The future transitions are Pending → Processing and Processing → Completed or Failed. Claiming, execution, retry, leasing and cancellation require separate design.
 
-**Compatibility note, M4.1 (open).** Job registration now returns 400 (unsupported_format) for format pairs other than GeoJSON → DXF and GeoJSON → GPKG. Earlier versions accepted any valid target as a synthetic job. This narrowing is recorded for owner confirmation. [M4.2](../milestones/M4.2-safe-worker-execution.md) does not change the API contract.
+**Compatibility note, M4.1 (accepted by the owner on 27 December 2026).** Job registration now returns 400 (unsupported_format) for format pairs other than GeoJSON → DXF and GeoJSON → GPKG. Earlier versions accepted any valid target as a synthetic job. Existing historical jobs remain preserved and readable. [M4.2](../milestones/M4.2-safe-worker-execution.md) does not change the API contract.
 
 Validation and unexpected failures use ProblemDetails. Expected input errors contain safe guidance, and unexpected errors omit exception messages and physical paths. Database connection failures and PostgreSQL shutdown or startup conditions return 503 where the API can still send a response. Other database failures return 500. After a restart, a later request can reconnect without restarting the API. No automatic write retries are enabled. A 503 or a disconnected client can still reflect an unknown commit outcome. Confirm the operation's result before repeating a write.
 
