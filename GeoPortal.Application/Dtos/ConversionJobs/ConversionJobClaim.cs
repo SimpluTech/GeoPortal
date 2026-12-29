@@ -1,3 +1,5 @@
+using GeoPortal.Domain.Enums;
+
 namespace GeoPortal.Application.Dtos.ConversionJobs;
 
 public sealed record ConversionJobClaim(
@@ -7,4 +9,5 @@ public sealed record ConversionJobClaim(
     string TargetFormat,
     int AttemptCount,
     Guid LeaseToken,
-    DateTime LeaseExpiresAt);
+    DateTime LeaseExpiresAt,
+    ConversionJobKind Kind);

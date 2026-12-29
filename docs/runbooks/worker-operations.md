@@ -51,3 +51,11 @@ For the M2.5 isolated API and Worker, follow the [debugger walkthrough](backgrou
 Before upgrade or rollback, see the [candidate migration and rollback guidance](../publication/v0.4-draft.md). Keep the Worker disabled while inspecting any backlog or preparing a rollback.
 
 The [M3.2 toolchain checks](geojson-toolchain.md) are standalone. Real GeoJSON conversion remains unregistered.
+
+## [M4.1 job classification](../milestones/M4.1-dxf-job-contract.md)
+
+Use the matching schema and Worker together. Legacy Workers may stall on the new database guard. The manifest claim skips genuine jobs. Pending GeoJsonDxfDegreesV1 jobs with zero attempts are expected unless the Worker opts in.
+
+## [M4.2 genuine job processing](../milestones/M4.2-safe-worker-execution.md)
+
+The synthetic claim still selects Kind 0 only. Set `JobClaims:ClaimGeoJsonDxf` to `true` to let the isolated Development Worker also claim genuine jobs. The value must parse as a boolean or startup fails. The same switch registers the Kind 1 processor. Each genuine job ends Failed with the v0.5 validation code or `native_conversion_unavailable`, with no output file. Storage faults retry as for synthetic jobs. Stop every older Worker before migrating. A pre-M4.1 claim query has no kind filter and could lease a genuine row, so mixed-version fleets are not supported. Use disposable synthetic databases only.

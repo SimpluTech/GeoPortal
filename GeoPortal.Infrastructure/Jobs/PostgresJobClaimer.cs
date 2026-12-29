@@ -17,11 +17,13 @@ internal sealed class PostgresJobClaimer(
 {
     private const int CommandTimeoutSeconds = 5;
 
+    // Kinds outside the opted-in set are excluded before locking. The default set is synthetic only (Kind 0).
     private const string ClaimSql = """
         WITH candidate AS (
             SELECT "Id"
             FROM "ConversionJobs"
             WHERE "Status" = 1
+              AND "Kind" = ANY(@kinds)
               AND "AttemptCount" < @attemptLimit
               AND COALESCE("NextAttemptAt", "CreatedAt") <= statement_timestamp()
             ORDER BY COALESCE("NextAttemptAt", "CreatedAt"), "CreatedAt", "Id"
@@ -38,7 +40,7 @@ internal sealed class PostgresJobClaimer(
         FROM candidate
         WHERE job."Id" = candidate."Id"
         RETURNING job."Id", job."UploadedFileId", job."SourceFormat", job."TargetFormat",
-                  job."AttemptCount", job."LeaseToken", job."LeaseExpiresAt"
+                  job."AttemptCount", job."LeaseToken", job."LeaseExpiresAt", job."Kind"
         """;
 
     public async Task<ConversionJobClaim?> TryClaimAsync(CancellationToken cancellationToken)
@@ -70,6 +72,7 @@ internal sealed class PostgresJobClaimer(
         await using var command = new NpgsqlCommand(ClaimSql, connection,
             (NpgsqlTransaction)transaction.GetDbTransaction()) { CommandTimeout = CommandTimeoutSeconds };
         command.Parameters.AddWithValue("attemptLimit", options.Value.MaximumAttempts);
+        command.Parameters.AddWithValue("kinds", options.Value.ClaimGeoJsonDxf ? new[] { 0, 1 } : new[] { 0 });
         command.Parameters.AddWithValue("leaseSeconds", options.Value.LeaseSeconds);
         command.Parameters.AddWithValue("token", Guid.NewGuid());
 
@@ -80,7 +83,7 @@ internal sealed class PostgresJobClaimer(
                 return (null, null);
 
             claim = new ConversionJobClaim(row.GetGuid(0), row.GetGuid(1), row.GetString(2), row.GetString(3),
-                row.GetInt32(4), row.GetGuid(5), row.GetDateTime(6));
+                row.GetInt32(4), row.GetGuid(5), row.GetDateTime(6), (GeoPortal.Domain.Enums.ConversionJobKind)row.GetInt32(7));
         }
 
         cancellationToken.ThrowIfCancellationRequested();

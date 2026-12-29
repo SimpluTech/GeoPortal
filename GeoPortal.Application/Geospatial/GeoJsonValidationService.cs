@@ -15,7 +15,7 @@ public interface IGeoJsonStructureReader
 
 public sealed class GeoJsonValidationService(IGeoJsonStructureReader structure, IGeoJsonTopologyValidator topology)
 {
-    public const int MaximumBytes = 16 * 1024 * 1024;
+    public const int MaximumBytes = GeoPortal.Domain.ConversionPolicy.MaximumGeoJsonBytes;
     private const string Scope = "GeoPortal checks one Feature or a non-empty FeatureCollection of one supported XY type. " +
         "It does not check relationships between features, attribute accuracy or conversion readiness.";
 

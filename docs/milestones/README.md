@@ -53,6 +53,7 @@
 | [M3.5A](M3.5a-geojson-validation-feature.md) | Check GeoJSON API, Web page and JSON download | Local development implementation for review |
 | [M3.5B](M3.5b-restricted-client-pilot.md) | Restricted validation pilot | Implemented. External pilot pending |
 | [M3.5C](M3.5c-aws-oidc-pilot-preparation.md) | AWS and OIDC pilot preparation | Owner reports Web infrastructure proof passed. Instance stopped |
+| [M4.2](M4.2-safe-worker-execution.md) | Safe Worker execution lifecycle for genuine GeoJSON → DXF jobs | Local implementation for review. No DXF output |
 | M3.3B and remaining stages through M3.6 | Native conversion through release | Pending separate authorisation |
 
 ## Future roadmap
@@ -63,7 +64,7 @@ Future milestones remain subject to review and approval.
 |---|---|
 | v0.4 | Background job processing |
 | v0.5 | GeoJSON processing |
-| v0.6 | Authentication and authorisation |
+| v0.6 | [M4.1](M4.1-dxf-job-contract.md) GeoJSON → DXF registration and [M4.2](M4.2-safe-worker-execution.md) safe Worker execution without conversion. Reorders the authentication and authorisation roadmap. Later work requires approval |
 | v0.7 | GDAL integration |
 | v0.8 | Spatial data platform |
 | v0.9 | Web application and deployment |

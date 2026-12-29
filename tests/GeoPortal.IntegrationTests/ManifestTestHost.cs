@@ -1,5 +1,6 @@
 using GeoPortal.Application.Dtos.ConversionJobs;
 using GeoPortal.Application.Interfaces;
+using GeoPortal.Infrastructure.Jobs;
 using GeoPortal.Infrastructure.Storage;
 using GeoPortal.Worker;
 using Microsoft.Extensions.Configuration;
@@ -11,7 +12,7 @@ namespace GeoPortal.IntegrationTests;
 
 internal static class ManifestTestHost
 {
-    internal static HostApplicationBuilder Configure(string connection, string root)
+    internal static HostApplicationBuilder Configure(string connection, string root, bool claimGeoJsonDxf = false)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -35,13 +36,15 @@ internal static class ManifestTestHost
             ["JobClaims:LaterRetryMilliseconds"] = "300",
             ["JobClaims:RetryJitterMilliseconds"] = "0"
         });
+        if (claimGeoJsonDxf)
+            builder.Configuration["JobClaims:ClaimGeoJsonDxf"] = "true";
         return builder;
     }
 
     internal static IHost Build(string connection, string root, bool blockAfterPlacement = false,
-        Func<IConversionJobProcessor, IConversionJobProcessor>? decorate = null)
+        Func<IConversionJobProcessor, IConversionJobProcessor>? decorate = null, bool claimGeoJsonDxf = false)
     {
-        var builder = Configure(connection, root);
+        var builder = Configure(connection, root, claimGeoJsonDxf);
         builder.Services.AddGeoPortalStorage(builder.Configuration);
         Assert.True(builder.AddDevelopmentManifestWorker());
         if (blockAfterPlacement)
@@ -49,7 +52,8 @@ internal static class ManifestTestHost
                 new BlockAfterPlacement(scope.GetRequiredService<DevelopmentManifestProcessor>()));
         if (decorate is not null)
             builder.Services.AddScoped<IConversionJobProcessor>(scope =>
-                decorate(scope.GetRequiredService<DevelopmentManifestProcessor>()));
+                decorate(claimGeoJsonDxf ? scope.GetRequiredService<KindRoutedJobProcessor>() :
+                    scope.GetRequiredService<DevelopmentManifestProcessor>()));
         return builder.Build();
     }
 

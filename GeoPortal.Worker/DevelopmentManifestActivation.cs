@@ -1,6 +1,8 @@
 using System.Globalization;
+using GeoPortal.Application.Geospatial;
 using GeoPortal.Application.Interfaces;
 using GeoPortal.Infrastructure.Data;
+using GeoPortal.Infrastructure.Geospatial;
 using GeoPortal.Infrastructure.Jobs;
 using GeoPortal.Infrastructure.Storage;
 using Npgsql;
@@ -42,7 +44,20 @@ public static class DevelopmentManifestActivation
         builder.Services.AddScoped<IManagedJobInput>(scope => scope.GetRequiredService<LocalManagedJobStorage>());
         builder.Services.AddScoped<IPrivateJobOutputStorage>(scope => scope.GetRequiredService<LocalManagedJobStorage>());
         builder.Services.AddScoped<DevelopmentManifestProcessor>();
-        builder.Services.AddScoped<IConversionJobProcessor>(scope => scope.GetRequiredService<DevelopmentManifestProcessor>());
+        if (ReadFlag(config["JobClaims:ClaimGeoJsonDxf"]))
+        {
+            // M4.2 explicit opt-in: the claimer may also lease genuine jobs, and this host can process them safely.
+            builder.Services.AddSingleton<IGeoJsonStructureReader, GeoJsonStructureReader>();
+            builder.Services.AddSingleton<IGeoJsonTopologyValidator, NetTopologySuiteGeoJsonValidator>();
+            builder.Services.AddSingleton<GeoJsonValidationService>();
+            builder.Services.AddScoped<GeoJsonDxfJobProcessor>();
+            builder.Services.AddScoped<KindRoutedJobProcessor>();
+            builder.Services.AddScoped<IConversionJobProcessor>(scope => scope.GetRequiredService<KindRoutedJobProcessor>());
+        }
+        else
+        {
+            builder.Services.AddScoped<IConversionJobProcessor>(scope => scope.GetRequiredService<DevelopmentManifestProcessor>());
+        }
         builder.Services.AddHostedService<QueueWorker>();
         return true;
     }
