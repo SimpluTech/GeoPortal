@@ -236,7 +236,7 @@ Adding it before the platform grows significantly reduces future rework.
 | v0.3.2 | Architecture cleanup |
 | v0.4 | Background job processing |
 | v0.5 | GeoJSON processing |
-| v0.6 | Local GeoJSON → DXF job contract. Only M4.1 authorised |
+| v0.6 | Local GeoJSON → DXF job contract: M4.1 registration and M4.2 safe Worker execution, both implemented for review. No DXF is produced yet. Later work requires approval |
 | v0.7 | GDAL integration |
 | v0.8 | Spatial data platform |
 | v0.9 | Web application and deployment |
